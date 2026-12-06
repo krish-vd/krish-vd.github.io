@@ -369,6 +369,45 @@
   if (!boot || RM) { boot?.remove(); introReady.then(done); return; }
   if (lenis) lenis.stop();
   const lines = $$('#boot-log li'), num = $('#boot-num'), bar = $('#boot-bar'), o = { v: 0 };
+  // a night skyline that builds itself as the counter climbs
+  const bc = $('#boot-cv');
+  if (bc) {
+    const ctx = bc.getContext('2d'); let W = 0, H = 0;
+    const fitB = () => { const d = Math.min(devicePixelRatio || 1, 2); W = bc.clientWidth; H = bc.clientHeight; bc.width = W * d; bc.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    fitB(); addEventListener('resize', fitB);
+    const B = []; for (let x = -10; x < 3000;) { const w = 18 + Math.random() * 46; B.push({ x, w, h: 0.22 + Math.pow(Math.random(), 1.4) * 0.78, d: Math.random(), spire: Math.random() < 0.14, s: Math.random() * 1000 }); x += w + 2 + Math.random() * 7; }
+    const ease = (u) => 1 - Math.pow(1 - u, 3);
+    const draw = (t) => {
+      if (!document.body.contains(bc)) return;
+      const p = o.v / 100; ctx.clearRect(0, 0, W, H);
+      const g = ctx.createLinearGradient(0, H, 0, 0); g.addColorStop(0, 'rgba(79,227,255,.10)'); g.addColorStop(0.5, 'rgba(154,134,255,.04)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      B.forEach((b) => {
+        if (b.x > W) return;
+        const e = ease(Math.min(1, Math.max(0, (p * 1.35 - b.d * 0.25 - (b.x / Math.max(1, W)) * 0.3) / 0.55)));
+        const bh = b.h * H * 0.9 * e; if (bh < 1) return;
+        const y = H - bh;
+        ctx.fillStyle = 'rgba(9,11,18,.97)'; ctx.fillRect(b.x, y, b.w, bh);
+        ctx.strokeStyle = 'rgba(125,241,255,' + (0.12 + 0.3 * e).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, y + 0.5, b.w - 1, bh);
+        const cols = Math.max(1, Math.floor((b.w - 4) / 7)), rows = Math.floor((bh - 6) / 9);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const hsh = Math.sin(b.s + r * 17.3 + c * 7.1) * 43758.5453, rnd = hsh - Math.floor(hsh);
+          if (rnd < 1 - p * 0.6 || Math.sin(t * 0.0015 + rnd * 60) < -0.75) continue;
+          ctx.fillStyle = rnd > 0.97 ? 'rgba(154,134,255,.9)' : rnd > 0.91 ? 'rgba(125,241,255,.85)' : 'rgba(255,205,140,.78)';
+          ctx.fillRect(b.x + 3 + c * 7, H - 9 - r * 9, 3, 4);
+        }
+        if (b.spire && e > 0.98) {
+          const sh = 14 + b.w * 0.4; ctx.strokeStyle = 'rgba(125,241,255,.5)'; ctx.beginPath(); ctx.moveTo(b.x + b.w / 2, y); ctx.lineTo(b.x + b.w / 2, y - sh); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,70,70,' + (0.3 + 0.7 * Math.max(0, Math.sin(t * 0.004 + b.s))).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(b.x + b.w / 2, y - sh, 2, 0, 7); ctx.fill();
+        }
+      });
+      const sy = H - p * H * 0.95, sg = ctx.createLinearGradient(0, sy - 22, 0, sy + 2);
+      sg.addColorStop(0, 'rgba(125,241,255,0)'); sg.addColorStop(1, 'rgba(125,241,255,.22)'); ctx.fillStyle = sg; ctx.fillRect(0, sy - 22, W, 24);
+      ctx.fillStyle = 'rgba(125,241,255,.55)'; ctx.fillRect(0, sy, W, 1);
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  }
   let coreReady = false; addEventListener('core:ready', () => (coreReady = true), { once: true });
   const tl = gsap.timeline();
   tl.to(o, {

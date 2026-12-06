@@ -553,3 +553,8 @@ body{letter-spacing:-.005em}
 .ts-hint span{display:inline-block;margin-left:.4rem;animation:tsBob 1.8s ease-in-out infinite}
 @keyframes tsBob{50%{transform:translateY(4px)}}
 @media (max-width:900px){ .ts{height:320vh} .ts-hint{display:none} .ts-cap{right:1.25rem} }
+
+/* loader: skyline that builds itself */
+#boot-cv{position:absolute;left:0;right:0;bottom:0;width:100%;height:52vh;pointer-events:none;z-index:0}
+.boot-top,.boot-log,.boot-bot{position:relative;z-index:1}
+.boot-num{text-shadow:0 4px 30px rgba(0,0,0,.85)}
