@@ -198,10 +198,16 @@
     silentEl.play().catch(() => {});
   }
 
-  function setBtn(on) { if (!btn) return; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); }
+  const lbl = document.getElementById('snd-t');
+  function setBtn(state) {            // 'on' | 'off' | 'armed'
+    if (!btn) return;
+    ['on', 'off', 'armed'].forEach((c) => btn.classList.toggle(c, c === state));
+    btn.setAttribute('aria-pressed', String(state === 'on'));
+    if (lbl) lbl.textContent = state === 'on' ? 'Sound on' : state === 'off' ? 'Muted' : 'Tap for sound';
+  }
   async function start() {
     if (playing) return;
-    playing = true; setBtn(true);
+    playing = true; setBtn('on');
     unlockMobile();
     if (!ctx) build();
     ctx.resume();
@@ -216,7 +222,7 @@
     if (!ctx || !playing) return;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
-    playing = false; setBtn(false);
+    playing = false; setBtn('off');
     setTimeout(() => { if (!playing) { clearInterval(timer); timer = null; ctx.suspend(); } }, 1500);
   }
 
@@ -225,6 +231,17 @@
     if (playing) { stop(); localStorage.setItem(KEY, '0'); } else { start(); localStorage.setItem(KEY, '1'); }
   });
   const wantsSound = () => localStorage.getItem(KEY) !== '0';
+  setBtn(wantsSound() ? 'armed' : 'off');
+  // try to play as soon as the site opens; browsers allow this only for sites the visitor
+  // already engages with, otherwise the first click/tap/key below starts it
+  function tryAutoplay() {
+    if (!wantsSound() || playing) return;
+    try {
+      if (!ctx) build();
+      ctx.resume().then(() => { if (ctx.state === 'running' && !playing && wantsSound()) start(); }).catch(() => {});
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', tryAutoplay); else tryAutoplay();
   const first = (e) => {
     if (e && e.target && e.target.closest && e.target.closest('#snd')) return;
     if (wantsSound()) start();
