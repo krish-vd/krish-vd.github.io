@@ -90,15 +90,16 @@ export function makeAds(THREE, renderer) {
     ctx.textAlign = 'left';
   }
 
-  const land = document.createElement('canvas'); land.width = LW * LC; land.height = LH * LR;
-  const port = document.createElement('canvas'); port.width = PW * PCOLS; port.height = PH;
+  const RES = 1.5;   // draw at 1.5x for crisp type on big screens
+  const land = document.createElement('canvas'); land.width = LW * LC * RES; land.height = LH * LR * RES;
+  const port = document.createElement('canvas'); port.width = PW * PCOLS * RES; port.height = PH * RES;
   const tick = document.createElement('canvas'); tick.width = 4096; tick.height = 64;
 
   function draw() {
-    const lc = land.getContext('2d');
+    const lc = land.getContext('2d'); lc.setTransform(RES, 0, 0, RES, 0, 0);
     LAND.forEach((ad, i) => landAd(lc, ad, (i % LC) * LW, Math.floor(i / LC) * LH, LW, LH));
     for (let i = LAND.length; i < LC * LR; i++) landAd(lc, LAND[i % LAND.length], (i % LC) * LW, Math.floor(i / LC) * LH, LW, LH);
-    const pc = port.getContext('2d');
+    const pc = port.getContext('2d'); pc.setTransform(RES, 0, 0, RES, 0, 0);
     PORT.forEach((ad, i) => portAd(pc, ad, i * PW, 0, PW, PH));
     const tc = tick.getContext('2d');
     tc.fillStyle = '#050505'; tc.fillRect(0, 0, tick.width, tick.height);

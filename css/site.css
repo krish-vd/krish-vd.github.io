@@ -538,7 +538,7 @@ body{letter-spacing:-.005em}
 .fx-scrim,#core{will-change:transform;transform:translateZ(0)}
 
 /* Times Square interlude */
-.ts{position:relative;height:280vh;z-index:2}
+.ts{position:relative;height:360vh;z-index:2}
 .ts-sticky{position:sticky;top:0;height:100vh;height:100svh;pointer-events:none}
 .ts-sticky::after{content:'';position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(0deg,rgba(3,4,7,.62),rgba(3,4,7,0));pointer-events:none}
 .ts-cap{position:absolute;z-index:1;left:var(--g);bottom:clamp(2rem,7vh,4.5rem);max-width:560px;padding-left:1.2rem;border-left:1px solid rgba(255,255,255,.35)}
@@ -552,4 +552,4 @@ body{letter-spacing:-.005em}
 .ts-hint{position:absolute;z-index:1;right:var(--g);bottom:clamp(2rem,7vh,4.5rem);font-family:var(--mono);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mu)}
 .ts-hint span{display:inline-block;margin-left:.4rem;animation:tsBob 1.8s ease-in-out infinite}
 @keyframes tsBob{50%{transform:translateY(4px)}}
-@media (max-width:900px){ .ts{height:240vh} .ts-hint{display:none} .ts-cap{right:1.25rem} }
+@media (max-width:900px){ .ts{height:320vh} .ts-hint{display:none} .ts-cap{right:1.25rem} }

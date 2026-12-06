@@ -30,7 +30,10 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 260);
+// portrait phones get a wider lens so the avenue and its screens stay in frame
+const lens = () => { const a = innerWidth / innerHeight; return a < 1 ? Math.min(62, 40 / Math.sqrt(a)) : 40; };
+const camera = new THREE.PerspectiveCamera(lens(), innerWidth / innerHeight, 0.1, 260);
+camera.rotation.order = 'YXZ';
 camera.position.set(0, 32, 34);
 scene.add(camera);
 const city = buildCity(THREE, scene, { mobile, renderer });
@@ -190,7 +193,7 @@ orbit.position.z = -7;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.3 : 0.42, 0.35, 0.12);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.26 : 0.34, 0.32, 0.2);
 composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
@@ -217,7 +220,7 @@ function resize() {
   // phones fire resize when the address bar shows/hides: ignore small height-only changes
   if (mobile && innerWidth === lastW && Math.abs(innerHeight - lastH) < 160) return;
   lastW = innerWidth; lastH = innerHeight;
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.fov = lens(); camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   bloom.resolution.set(innerWidth / 2, innerHeight / 2);
 }
@@ -244,7 +247,7 @@ function adapt(dt) {
   if (Math.abs(next - PR) > 1e-3) { PR = next; renderer.setPixelRatio(PR); composer.setPixelRatio(PR); mat.uniforms.uPR.value = PR; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
 }
 const clock = new THREE.Clock();
-const cam = { x: 0, y: 32, z: 34, pitch: -0.5 };
+const cam = { x: 0, y: 32, z: 34, pitch: -0.5, yaw: 0 };
 let vis = 1;
 let morph = 0, gx = 0, dim = 1, sc = 1, rx = 0, ry = 0, spin = 0, frames = 0, acc = 0;
 function tick() {
@@ -271,9 +274,10 @@ function tick() {
   cam.y += (ty - cam.y) * kc;
   cam.z += (tz - cam.z) * kc;
   const hN = Math.min(1, Math.max(0, (cam.y - 4.4) / 27.6));
+  cam.yaw += ((S.yaw || 0) - cam.yaw) * (1 - Math.exp(-dt * 1.6));
   cam.pitch += (-0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) - cam.pitch) * kc;
   camera.position.set(cam.x, cam.y, cam.z);
-  camera.rotation.set(cam.pitch - S.my * 0.04, -S.mx * 0.08, -Math.cos(cam.z * 0.06) * 0.03);
+  camera.rotation.set(cam.pitch - S.my * 0.04, cam.yaw - S.mx * 0.08, -Math.cos(cam.z * 0.06) * 0.03);
   city.update(reduced ? 0 : t, camera.position);
   group.position.x = gx; group.rotation.set(rx, spin + ry, 0); group.scale.setScalar(sc);
   orbit.position.x = gx; orbit.rotation.z = t * 0.05; orbit.scale.setScalar(sc);

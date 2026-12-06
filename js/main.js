@@ -110,6 +110,8 @@
     const d = camSecs[i].dataset, nd = (camSecs[i + 1] || camSecs[i]).dataset;
     const [z0, z1] = d.cam.split(',').map(Number), [y0, y1] = (d.cy || '5,5').split(',').map(Number);
     CORE.cz = z0 + (z1 - z0) * p; CORE.cy = y0 + (y1 - y0) * sstep(0, 0.45, p);
+    // inside Times Square the camera pans to take in each side's screens
+    CORE.yaw = camSecs[i].id === 'times-square' ? Math.sin(p * Math.PI * 3) * 0.26 * sstep(0.42, 0.52, p) * (1 - sstep(0.9, 1, p)) : 0;
     const k = sstep(0.86, 1, p);
     CORE.sc = +d.sc + (+nd.sc - +d.sc) * k; CORE.vis = +d.vis + (+nd.vis - +d.vis) * k;
     document.documentElement.style.setProperty('--sc', CORE.sc.toFixed(3));

@@ -10,7 +10,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
     uniform sampler2D uLand, uPort, uTick; uniform float uNL, uNP, uLC, uLR, uPC;
     vec3 adLand(float a, vec2 uv){ uv = clamp(uv, .004, .996); float col = mod(a, uLC), row = floor(a / uLC); return texture2D(uLand, vec2((col + uv.x) / uLC, (uLR - 1. - row + uv.y) / uLR)).rgb; }
     vec3 adPort(float a, vec2 uv){ uv = clamp(uv, .004, .996); return texture2D(uPort, vec2((a + uv.x) / uPC, uv.y)).rgb; }
-    float ledGrid(vec2 uv, vec2 res){ return .8 + .2 * smoothstep(.5, .15, length(fract(uv * res) - .5)); }`;
+    float ledGrid(vec2 uv, vec2 res, float dist){ float near = clamp(1. - dist / 9., 0., 1.); return mix(1., .8 + .2 * smoothstep(.5, .15, length(fract(uv * res) - .5)), near); }`;
   const FOG = new THREE.Color(0.014, 0.019, 0.034);
   const common = { uTime, uFog: { value: FOG }, uDen: { value: 0.0135 } };
   const fogGLSL = /* glsl */`
@@ -160,6 +160,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
           c = mix(c, bcol * .75 * scan, hasB * inB);
         }
         // Times Square: the avenue walls between z -48 and -12 are wrapped in giant animated screens
+        float fogMul = 1.;
         float tsZone = step(-48., vW.z) * step(vW.z, -12.) * step(abs(vW.x), 4.6) * step(N.x * sign(vW.x), -.5) * step(.45, vW.y) * step(vW.y, 7.5) * (roof ? 0. : 1.);
         if (tsZone > .5) {
           vec2 pc = vec2(vW.z / 2.4, (vW.y - .45) / 1.35), pid = floor(pc), pf = fract(pc);
@@ -170,7 +171,8 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
           vec2 uv = vec2(vW.x < 0. ? 1. - pf.x : pf.x, pf.y);
           vec2 zuv = .5 + (uv - .5) * (1. - .035 * f);
           vec3 sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f));
-          c = mix(vec3(.008), sc * ledGrid(uv, vec2(160., 90.)) * (.62 + .25 * hs), gap);
+          c = mix(vec3(.008), sc * ledGrid(uv, vec2(160., 90.), vDist) * (.78 + .2 * hs), gap);
+          fogMul = .45;
         }
         // Times Square style LED news tickers wrapped around a few Midtown towers
         if (!glass && !roof && seed > .3 && seed < .42 && vW.z < -12. && vW.z > -48. && vW.y > 3.05 && vW.y < 3.45) {
@@ -179,7 +181,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
           c = texture2D(uTick, vec2(u, gy)).rgb * 1.15 + vec3(.01);
         }
         if (roof) c = alb * .03 + (crown > .5 ? pal(seed * 3.7) * .05 : vec3(0.));
-        gl_FragColor = vec4(applyFog(c, vDist, vW.y), 1.);
+        gl_FragColor = vec4(applyFog(c, vDist * fogMul, vW.y), 1.);
       }`,
   });
   const bMesh = new THREE.InstancedMesh(box, bMat, parts.length);
@@ -536,6 +538,17 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
       }
     });
   }
+  const GANTRY = [{ x: 0, y: 10.8, z: -26, w: 7.2, h: 4.05 }, { x: 0, y: 11.6, z: -49.4, w: 6.4, h: 3.6 }];
+  GANTRY.forEach((g) => tsList.push({ ...g, portrait: false }));
+  const steel = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x07080c }), GANTRY.length * 4);
+  let si = 0;
+  GANTRY.forEach((g) => {
+    const top = g.y + g.h / 2 + 0.25, bx = g.w / 2 + 0.35;
+    [[-bx, top / 2, 0.22, top], [bx, top / 2, 0.22, top]].forEach(([x, y, w, h]) => { mtx.makeScale(w, h, 0.22); mtx.setPosition(x, y, g.z - 0.15); steel.setMatrixAt(si++, mtx); });
+    mtx.makeScale(g.w + 0.95, 0.24, 0.24); mtx.setPosition(0, top, g.z - 0.15); steel.setMatrixAt(si++, mtx);
+    mtx.makeScale(g.w + 0.5, g.h + 0.3, 0.12); mtx.setPosition(0, g.y, g.z - 0.1); steel.setMatrixAt(si++, mtx);
+  });
+  steel.frustumCulled = false; scene.add(steel);
   const tsGeo = new THREE.PlaneGeometry(1, 1);
   const tsSeed = new Float32Array(tsList.length), tsKind = new Float32Array(tsList.length);
   const tsMat = new THREE.ShaderMaterial({
@@ -553,11 +566,11 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         float bez = step(.018, vUv.x) * step(vUv.x, .982) * step(.03, vUv.y) * step(vUv.y, .97);
         vec2 uv = (vUv - .5) / vec2(.964, .94) + .5, zuv = .5 + (uv - .5) * (1. - .04 * f);
         vec3 sc;
-        if (vKind > .5) { float a0 = mod(floor(tt) + floor(hs * 23.), uNP), a1 = mod(a0 + 1., uNP); sc = mix(adPort(a0, zuv), adPort(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(90., 160.)); }
-        else { float a0 = mod(floor(tt) + floor(hs * 37.), uNL), a1 = mod(a0 + 1., uNL); sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(160., 90.)); }
+        if (vKind > .5) { float a0 = mod(floor(tt) + floor(hs * 23.), uNP), a1 = mod(a0 + 1., uNP); sc = mix(adPort(a0, zuv), adPort(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(90., 160.), vDist); }
+        else { float a0 = mod(floor(tt) + floor(hs * 37.), uNL), a1 = mod(a0 + 1., uNL); sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(160., 90.), vDist); }
         float sweep = smoothstep(.06, 0., abs(fract(uTime * .07 + hs) * 2.6 - .8 - (uv.x + uv.y) * .5)) * .12;
-        vec3 c = mix(vec3(.008), sc * (.66 + .28 * hs) + sweep, bez);
-        gl_FragColor = vec4(applyFog(c, vDist, vY), 1.);
+        vec3 c = mix(vec3(.008), sc * (.82 + .18 * hs) + sweep, bez);
+        gl_FragColor = vec4(applyFog(c, vDist * .45, vY), 1.);
       }`,
   });
   const tsMesh = new THREE.InstancedMesh(tsGeo, tsMat, tsList.length);
