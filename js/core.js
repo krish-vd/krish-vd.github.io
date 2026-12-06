@@ -25,7 +25,7 @@ const PR_MAX = Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.6);
 let PR = PR_MAX;
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x0e0d0f, 1);
+renderer.setClearColor(0x04060b, 1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 
@@ -33,7 +33,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 260);
 camera.position.set(0, 32, 34);
 scene.add(camera);
-const city = buildCity(THREE, scene, { mobile });
+const city = buildCity(THREE, scene, { mobile, renderer });
 
 // ---------- shape generators ----------
 const rnd = Math.random;
@@ -190,8 +190,8 @@ orbit.position.z = -7;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.35 : 0.42, 0.35, 0.12);
-if (!mobile) composer.addPass(bloom);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.3 : 0.42, 0.35, 0.12);
+composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
@@ -226,22 +226,26 @@ addEventListener('resize', resize);
 const ptsEl = document.getElementById('hud-pts'); if (ptsEl) ptsEl.textContent = N.toLocaleString('en-US');
 const fpsEl = document.getElementById('hud-fps');
 
-// adaptive resolution: learn the display's frame interval, then trade pixels for steady motion
-let best = 1, win = 0, winN = 0, calm = 0;
+// adaptive resolution: compare steady 30-frame averages with the best steady average seen
+// (single fast frames are ignored), and only step down when the device is clearly struggling
+let best = 1, win = 0, winN = 0, calm = 0, warm = 0;
+const PR_MIN = Math.max(0.8, PR_MAX * 0.6);
 function adapt(dt) {
-  if (dt <= 0) return;
-  best = Math.min(best, Math.max(dt, 1 / 250));
+  if (dt <= 0 || dt > 0.25) return;
   win += dt; winN++;
-  if (winN < 20) return;
+  if (winN < 30) return;
   const avg = win / winN; win = 0; winN = 0;
+  if (++warm < 3) { best = Math.min(best, avg); return; }   // let the scene settle first
+  best = Math.min(best, avg);
   let next = PR;
-  if (avg > best * 1.3 && PR > 0.6) { next = Math.max(0.6, PR - 0.15); calm = 0; }
-  else if (avg < best * 1.08) { if (++calm > 6 && PR < PR_MAX) { next = Math.min(PR_MAX, PR + 0.1); calm = 0; } }
+  if (avg > best * 1.45 && avg > 1 / 50 && PR > PR_MIN) { next = Math.max(PR_MIN, PR - 0.1); calm = 0; }
+  else if (avg < best * 1.12) { if (++calm > 4 && PR < PR_MAX) { next = Math.min(PR_MAX, PR + 0.1); calm = 0; } }
   else calm = 0;
-  if (next !== PR) { PR = next; renderer.setPixelRatio(PR); composer.setPixelRatio(PR); mat.uniforms.uPR.value = PR; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+  if (Math.abs(next - PR) > 1e-3) { PR = next; renderer.setPixelRatio(PR); composer.setPixelRatio(PR); mat.uniforms.uPR.value = PR; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
 }
 const clock = new THREE.Clock();
 const cam = { x: 0, y: 32, z: 34, pitch: -0.5 };
+let vis = 1;
 let morph = 0, gx = 0, dim = 1, sc = 1, rx = 0, ry = 0, spin = 0, frames = 0, acc = 0;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -258,21 +262,22 @@ function tick() {
 
   mat.uniforms.uTime.value = reduced ? 0 : t;
   mat.uniforms.uMorph.value = morph;
-  mat.uniforms.uDim.value = dim;
-  // camera flight: high above the skyline in the hero, dive into the avenue, rise again at the end
-  const p = S.p || 0, sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-  const dive = sm(0, 0.28, p), rise = sm(0.88, 1, p);
+  vis += ((S.vis ?? 1) - vis) * k;
+  mat.uniforms.uDim.value = dim * vis;
+  // camera flight follows per-section keyframes written by main.js (CORE.cz / CORE.cy)
+  const tz = S.cz ?? 34, ty = S.cy ?? 32;
   const kc = 1 - Math.exp(-dt * 2.2);
-  cam.x += (Math.sin(p * Math.PI * 3) * 0.3 - cam.x) * kc;
-  cam.y += (32 - 27.6 * dive + 13 * rise - cam.y) * kc;
-  cam.z += (34 - 150 * p - cam.z) * kc;
-  cam.pitch += (-0.5 + 0.5 * dive - 0.2 * rise - cam.pitch) * kc;
+  cam.x += (Math.sin(tz * 0.03) * 0.3 - cam.x) * kc;
+  cam.y += (ty - cam.y) * kc;
+  cam.z += (tz - cam.z) * kc;
+  const hN = Math.min(1, Math.max(0, (cam.y - 4.4) / 27.6));
+  cam.pitch += (-0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) - cam.pitch) * kc;
   camera.position.set(cam.x, cam.y, cam.z);
-  camera.rotation.set(cam.pitch - S.my * 0.04, -S.mx * 0.08, -Math.cos(p * Math.PI * 3) * 0.04);
+  camera.rotation.set(cam.pitch - S.my * 0.04, -S.mx * 0.08, -Math.cos(cam.z * 0.06) * 0.03);
   city.update(reduced ? 0 : t, camera.position);
   group.position.x = gx; group.rotation.set(rx, spin + ry, 0); group.scale.setScalar(sc);
   orbit.position.x = gx; orbit.rotation.z = t * 0.05; orbit.scale.setScalar(sc);
-  ringMat.opacity = 0.08 * Math.max(0, 1 - Math.abs(morph) * 1.4);
+  ringMat.opacity = 0.08 * Math.max(0, 1 - Math.abs(morph) * 1.4) * vis;
 
   grade.uniforms.uTime.value = t;
   composer.render();

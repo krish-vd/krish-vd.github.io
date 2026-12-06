@@ -28,7 +28,10 @@
   const clockEl = $('#clock');
   const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   const tickClock = () => { if (clockEl) clockEl.textContent = fmt.format(new Date()); };
-  tickClock(); setInterval(tickClock, 1000);
+  const nyEl = $('#ny-clock');
+  const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: true });
+  const tickNY = () => { if (nyEl) nyEl.textContent = nyFmt.format(new Date()); };
+  tickClock(); tickNY(); setInterval(() => { tickClock(); tickNY(); }, 1000);
 
   /* ---------- hero phrase cycler ---------- */
   const phrases = ['50 Claude quant skills', 'agentic AI systems', 'AI for the SOC', 'local-first RAG engines', 'transformers from scratch', 'multi-agent debates', 'quant research agents'];
@@ -91,8 +94,26 @@
   const pjPrev = $('#pj-prev'), pjNext = $('#pj-next');
   const totop = $('#totop'), totopRing = $('#totop-ring');
   const box = (el) => (el.parentElement && el.parentElement.classList.contains('pin-spacer') ? el.parentElement : el).getBoundingClientRect();
-  let boxes = [];
-  const measure = () => { boxes = secs.map((el) => { const r = box(el); return { top: r.top + scrollY, h: r.height }; }); };
+  let boxes = [], camBoxes = [];
+  const camSecs = $$('[data-cam]');
+  const measure = () => {
+    boxes = secs.map((el) => { const r = box(el); return { top: r.top + scrollY, h: r.height }; });
+    camBoxes = camSecs.map((el) => { const r = box(el); return { top: r.top + scrollY, h: r.height }; });
+  };
+  const sstep = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  // camera keyframes per section: data-cam="z0,z1", data-cy="y0,y1"; data-sc scrim; data-vis particle core
+  function updateCam() {
+    if (!camBoxes.length) return;
+    const mid = innerHeight * 0.5, sy = scrollY;
+    let i = 0, p = 0;
+    for (let j = 0; j < camBoxes.length; j++) { const top = camBoxes[j].top - sy; if (top <= mid) { i = j; p = Math.min(1, Math.max(0, (mid - top) / Math.max(1, camBoxes[j].h))); } }
+    const d = camSecs[i].dataset, nd = (camSecs[i + 1] || camSecs[i]).dataset;
+    const [z0, z1] = d.cam.split(',').map(Number), [y0, y1] = (d.cy || '5,5').split(',').map(Number);
+    CORE.cz = z0 + (z1 - z0) * p; CORE.cy = y0 + (y1 - y0) * sstep(0, 0.45, p);
+    const k = sstep(0.86, 1, p);
+    CORE.sc = +d.sc + (+nd.sc - +d.sc) * k; CORE.vis = +d.vis + (+nd.vis - +d.vis) * k;
+    document.documentElement.style.setProperty('--sc', CORE.sc.toFixed(3));
+  }
   measure(); addEventListener('resize', measure); addEventListener('load', measure);
   window.__measureSecs = measure;
   function updateCore() {
@@ -114,7 +135,7 @@
     }
     const max = document.documentElement.scrollHeight - innerHeight, pct = max > 0 ? scrollY / max : 0;
     CORE.p = pct;
-    document.documentElement.style.setProperty('--sc', (0.06 + Math.min(1, CORE.target) * 0.46).toFixed(3));
+    updateCam();
     if (totop) { totop.classList.toggle('show', scrollY > innerHeight * 0.8); totopRing.style.strokeDashoffset = (163.4 * (1 - pct)).toFixed(1); }
     if (hudPct) hudPct.textContent = String(Math.round(pct * 100)).padStart(3, '0');
     if (hudBar) hudBar.style.transform = `scaleY(${pct})`;
@@ -260,6 +281,10 @@
     const t = el.textContent;
     ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => { el.textContent = ''; scramble(el, t, 800); } });
   });
+
+  /* ---------- Times Square interlude caption ---------- */
+  gsap.fromTo('.ts-cap', { opacity: 0, y: 24 }, { opacity: 1, y: 0, ease: 'none', scrollTrigger: { trigger: '#times-square', start: 'top 70%', end: 'top 20%', scrub: true } });
+  gsap.to('.ts-cap, .ts-hint', { opacity: 0, y: -16, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#times-square', start: '30% top', end: '48% top', scrub: true } });
 
   /* ---------- counters ---------- */
   $$('[data-count]').forEach((el) => {

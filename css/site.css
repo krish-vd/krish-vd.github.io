@@ -536,3 +536,20 @@ body{letter-spacing:-.005em}
 .ag{background:rgba(9,10,15,.9)}
 .pj-btn,.totop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,11,16,.85)}
 .fx-scrim,#core{will-change:transform;transform:translateZ(0)}
+
+/* Times Square interlude */
+.ts{position:relative;height:280vh;z-index:2}
+.ts-sticky{position:sticky;top:0;height:100vh;height:100svh;pointer-events:none}
+.ts-sticky::after{content:'';position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(0deg,rgba(3,4,7,.62),rgba(3,4,7,0));pointer-events:none}
+.ts-cap{position:absolute;z-index:1;left:var(--g);bottom:clamp(2rem,7vh,4.5rem);max-width:560px;padding-left:1.2rem;border-left:1px solid rgba(255,255,255,.35)}
+.ts-k{font-family:var(--mono);font-size:.6rem;letter-spacing:.26em;text-transform:uppercase;color:var(--mu)}
+.ts-t{font-family:var(--disp);font-weight:400;font-size:clamp(2rem,4.2vw,3.6rem);letter-spacing:-.045em;line-height:1;margin:.55rem 0 .75rem;text-shadow:0 2px 24px rgba(0,0,0,.7)}
+.ts-t em{background:var(--grad-t);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ts-m{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.ts-m b{color:var(--tx);font-weight:400}
+.ts-live{font-style:normal;color:#ff5a5a}
+.ts-live::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff5a5a;margin-right:.45rem;vertical-align:1px;box-shadow:0 0 8px #ff5a5a;animation:blink 1.4s ease-in-out infinite}
+.ts-hint{position:absolute;z-index:1;right:var(--g);bottom:clamp(2rem,7vh,4.5rem);font-family:var(--mono);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mu)}
+.ts-hint span{display:inline-block;margin-left:.4rem;animation:tsBob 1.8s ease-in-out infinite}
+@keyframes tsBob{50%{transform:translateY(4px)}}
+@media (max-width:900px){ .ts{height:240vh} .ts-hint{display:none} .ts-cap{right:1.25rem} }

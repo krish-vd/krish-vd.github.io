@@ -1,10 +1,18 @@
+import { makeAds } from './ads.js';
 // Night-time Manhattan-style city: setback towers in stone and brick, glass skyscrapers with LED trims,
 // coloured floodlit crowns, Midtown billboards, sodium streets, traffic, rivers, suspension bridges,
 // a far shore and a city-lit sky.
-export function buildCity(THREE, scene, { mobile }) {
+export function buildCity(THREE, scene, { mobile, renderer }) {
   const uTime = { value: 0 };
-  const FOG = new THREE.Color(0.05, 0.05, 0.065);
-  const common = { uTime, uFog: { value: FOG }, uDen: { value: 0.0155 } };
+  const ads = makeAds(THREE, renderer);
+  const adU = { uLand: { value: ads.land }, uPort: { value: ads.port }, uTick: { value: ads.ticker }, uNL: { value: ads.NL }, uNP: { value: ads.NP }, uLC: { value: ads.LC }, uLR: { value: ads.LR }, uPC: { value: ads.PCOLS } };
+  const adGLSL = /* glsl */`
+    uniform sampler2D uLand, uPort, uTick; uniform float uNL, uNP, uLC, uLR, uPC;
+    vec3 adLand(float a, vec2 uv){ uv = clamp(uv, .004, .996); float col = mod(a, uLC), row = floor(a / uLC); return texture2D(uLand, vec2((col + uv.x) / uLC, (uLR - 1. - row + uv.y) / uLR)).rgb; }
+    vec3 adPort(float a, vec2 uv){ uv = clamp(uv, .004, .996); return texture2D(uPort, vec2((a + uv.x) / uPC, uv.y)).rgb; }
+    float ledGrid(vec2 uv, vec2 res){ return .8 + .2 * smoothstep(.5, .15, length(fract(uv * res) - .5)); }`;
+  const FOG = new THREE.Color(0.014, 0.019, 0.034);
+  const common = { uTime, uFog: { value: FOG }, uDen: { value: 0.0135 } };
   const fogGLSL = /* glsl */`
     uniform vec3 uFog; uniform float uDen;
     vec3 applyFog(vec3 c, float d, float y){
@@ -54,7 +62,7 @@ export function buildCity(THREE, scene, { mobile }) {
   // ---------- buildings ----------
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
   const bMat = new THREE.ShaderMaterial({
-    uniforms: common,
+    uniforms: { ...common, ...adU },
     vertexShader: /* glsl */`
       attribute vec4 aInfo; attribute vec3 aSize;
       varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vInfo; varying vec3 vSize; varying float vDist;
@@ -69,6 +77,7 @@ export function buildCity(THREE, scene, { mobile }) {
       varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vInfo; varying vec3 vSize; varying float vDist;
       ${fogGLSL}
       ${hashGLSL}
+      ${adGLSL}
       void main(){
         float seed = vInfo.x, type = vInfo.y, crown = vInfo.z, top = vInfo.w;
         vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
@@ -80,7 +89,7 @@ export function buildCity(THREE, scene, { mobile }) {
         }
         bool glass = type > .5;
         float across = abs(N.x) > .5 ? vW.z : vW.x;
-        vec2 cs = glass ? vec2(.2, .3) : vec2(.24, .33);
+        vec2 cs = (glass ? vec2(.2, .3) : vec2(.24, .33)) * (.82 + .4 * fract(seed * 5.31));
         vec2 cell = vec2(across / cs.x, vW.y / cs.y), id = floor(cell), f = fract(cell);
         float win = glass ? step(.06, f.x) * step(.14, f.y) * step(f.y, .9)
                           : step(.24, f.x) * step(f.x, .76) * step(.26, f.y) * step(f.y, .74);
@@ -97,7 +106,7 @@ export function buildCity(THREE, scene, { mobile }) {
 
         // sky reflection on glass
         vec3 R = reflect(-V, N);
-        vec3 sky = mix(vec3(.2, .12, .09), vec3(.025, .035, .08), clamp(R.y * 2.5, 0., 1.));
+        vec3 sky = mix(vec3(.05, .065, .11), vec3(.01, .016, .04), clamp(R.y * 2.5, 0., 1.));
         float fres = pow(1. - max(dot(N, V), 0.), 3.);
         c += sky * fres * (glass ? 1.2 : .15);
         if (glass) c += alb * .12 * (1. - win);
@@ -130,17 +139,17 @@ export function buildCity(THREE, scene, { mobile }) {
         // coloured floodlit crowns
         if (crown > .5 && !roof) {
           float k = smoothstep(top - 1.3, top - .05, vW.y);
-          c += pal(seed * 3.7 + uTime * .015) * k * .42;
+          c += mix(vec3(1., .82, .56), pal(seed * 3.7), step(.86, fract(seed * 13.1))) * k * .3;
         }
         // LED corner trims on glass towers, colour flowing upward
-        if (glass && seed > .55 && !roof) {
+        if (glass && seed > .9 && !roof) {
           vec2 sz = vec2(abs(N.x) > .5 ? vSize.z : vSize.x, vSize.y);
           float e = min(vUv.x, 1. - vUv.x) * sz.x;
           float trim = 1. - smoothstep(0., .035, e);
-          c += pal(vW.y * .025 - uTime * .06 + seed) * trim * .9;
+          c += vec3(.85, .9, 1.) * trim * .3;
         }
         // Midtown billboards on the lower floors
-        if (!glass && !roof && vW.z < -45. && vW.z > -125. && vW.y > .55 && vW.y < 2.6) {
+        if (false) {
           vec2 bc = vec2(across / 1.5, (vW.y - .55) / 2.05);
           vec2 bid = floor(bc), bf = fract(bc);
           float hasB = step(.62, hash(bid + seed * 5.3));
@@ -151,35 +160,23 @@ export function buildCity(THREE, scene, { mobile }) {
           c = mix(c, bcol * .75 * scan, hasB * inB);
         }
         // Times Square: the avenue walls between z -48 and -12 are wrapped in giant animated screens
-        float tsZone = step(-48., vW.z) * step(vW.z, -12.) * step(abs(vW.x), 4.6) * step(N.x * sign(vW.x), -.5) * step(.45, vW.y) * step(vW.y, 11.) * (roof ? 0. : 1.);
+        float tsZone = step(-48., vW.z) * step(vW.z, -12.) * step(abs(vW.x), 4.6) * step(N.x * sign(vW.x), -.5) * step(.45, vW.y) * step(vW.y, 7.5) * (roof ? 0. : 1.);
         if (tsZone > .5) {
-          vec2 pc = vec2(vW.z / 2.3, (vW.y - .45) / 1.75), pid = floor(pc), pf = fract(pc);
-          float hs = hash(pid + floor(vW.x)), ty = fract(hs * 7.1);
-          float gap = step(.04, pf.x) * step(pf.x, .96) * step(.05, pf.y) * step(pf.y, .95);
-          vec3 sc;
-          if (ty < .4) {                       // video: flowing colour fields
-            vec2 q = pf * vec2(2.3, 1.75);
-            float v = sin(q.x * 2.1 + uTime * (.8 + hs)) + sin(q.y * 3.3 - uTime * 1.1 + hs * 6.) + sin((q.x + q.y) * 1.7 + uTime * .6);
-            sc = mix(pal(hs + uTime * .05), pal(hs + .4 + uTime * .05), .5 + .5 * sin(v));
-          } else if (ty < .65) {               // scrolling headline
-            float u = pf.x * 9. + uTime * 1.8, row = floor(pf.y * 3.);
-            float g = step(.3, hash(vec2(floor(u), row + hs * 9.))) * step(.15, fract(u)) * step(.2, fract(pf.y * 3.)) * step(fract(pf.y * 3.), .8);
-            sc = mix(pal(hs) * .15, vec3(1.), g);
-          } else if (ty < .85) {               // brand panel with a pulsing emblem
-            float d = length((pf - .5) * vec2(2.3, 1.75));
-            sc = pal(hs * 3.) * (.35 + .65 * smoothstep(.55, .5, d) * (.75 + .25 * sin(uTime * 3. + hs * 9.)));
-          } else {                             // hard ad cuts
-            float cut = floor(uTime * .7 + hs * 5.);
-            sc = pal(hash(vec2(cut, hs))) * (.6 + .4 * step(.5, fract(pf.y * 6. + uTime)));
-          }
-          c = mix(vec3(.01), sc * 1.25, gap);
+          vec2 pc = vec2(vW.z / 2.4, (vW.y - .45) / 1.35), pid = floor(pc), pf = fract(pc);
+          float hs = hash(pid + floor(vW.x));
+          float gap = step(.03, pf.x) * step(pf.x, .97) * step(.04, pf.y) * step(pf.y, .96);
+          float per = 7. + hs * 5., tt = uTime / per + hs * 10., f = fract(tt);
+          float a0 = mod(floor(tt) + floor(hs * 37.), uNL), a1 = mod(a0 + 1., uNL);
+          vec2 uv = vec2(vW.x < 0. ? 1. - pf.x : pf.x, pf.y);
+          vec2 zuv = .5 + (uv - .5) * (1. - .035 * f);
+          vec3 sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f));
+          c = mix(vec3(.008), sc * ledGrid(uv, vec2(160., 90.)) * (.62 + .25 * hs), gap);
         }
         // Times Square style LED news tickers wrapped around a few Midtown towers
-        if (!glass && !roof && seed > .3 && seed < .42 && vW.z < -50. && vW.z > -120. && vW.y > 3.05 && vW.y < 3.45) {
-          float u = across * 3.2 + uTime * 2.4, gy = (vW.y - 3.05) / .4;
-          float glyph = step(.35, hash(vec2(floor(u), floor(gy * 5.) + floor(uTime * .2)))) * step(.15, fract(u)) * step(.12, gy) * step(gy, .88);
-          vec3 tc = seed < .34 ? vec3(1., .25, .12) : seed < .38 ? vec3(1., .75, .2) : vec3(.4, .85, 1.);
-          c = mix(vec3(.02), tc, glyph) + tc * .08;
+        if (!glass && !roof && seed > .3 && seed < .42 && vW.z < -12. && vW.z > -48. && vW.y > 3.05 && vW.y < 3.45) {
+          float dirs = (N.x + N.z) > 0. ? 1. : -1.;
+          float u = fract((across * dirs + uTime * 1.3) / 25.6), gy = (vW.y - 3.05) / .4;
+          c = texture2D(uTick, vec2(u, gy)).rgb * 1.15 + vec3(.01);
         }
         if (roof) c = alb * .03 + (crown > .5 ? pal(seed * 3.7) * .05 : vec3(0.));
         gl_FragColor = vec4(applyFog(c, vDist, vW.y), 1.);
@@ -307,7 +304,7 @@ export function buildCity(THREE, scene, { mobile }) {
     const speed = (onAve ? 5 : 3) + Math.random() * 4, off = Math.random() * 600;
     for (let e = 0; e < 2; e++) { pos.push(0, 0, off); aT.push(e); aLane.push(onAve ? 1 : 0, fixed, 0.14, dir * speed); }
   }
-  const AIR = mobile ? 260 : 700, levels = [7.5, 11, 15.5, 21];
+  const AIR = 0, levels = [7.5, 11, 15.5, 21];
   for (let i = 0; i < AIR; i++) {
     const alongZ = Math.random() < 0.72, dir = Math.random() < 0.5 ? 1 : -1;
     const y = alongZ ? levels[(Math.random() * 4) | 0] : (Math.random() < 0.5 ? 13 : 17.5);
@@ -379,8 +376,7 @@ export function buildCity(THREE, scene, { mobile }) {
     mtx.compose(hp, hq, hs); hMesh.setMatrixAt(i, mtx); hSeed[i] = Math.random();
   });
   hGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(hSeed, 1));
-  hMesh.frustumCulled = false;
-  scene.add(hMesh);
+  hMesh.frustumCulled = false; // holograms retired for a realistic city
 
   // ---------- rooftop water towers ----------
   const roofs = parts.filter((b) => b.type === 0 && b.y === 0 && b.h > 1.5 && b.h < 7 && b.seed > 0.45).slice(0, mobile ? 250 : 700);
@@ -398,7 +394,7 @@ export function buildCity(THREE, scene, { mobile }) {
   });
 
   // ---------- searchlight beams ----------
-  const tallest = parts.filter((b) => b.type !== 2).sort((a, b) => (b.y + b.h) - (a.y + a.h)).slice(0, 7);
+  const tallest = parts.filter((b) => b.type !== 2).sort((a, b) => (b.y + b.h) - (a.y + a.h)).slice(0, 2);
   const beamGeo = new THREE.CylinderGeometry(3.4, 0.12, 80, 24, 1, true).translate(0, 40, 0);
   const beamCols = [[0.75, 0.88, 1], [0.35, 0.9, 1], [0.62, 0.52, 1], [1, 0.85, 0.6]];
   const beams = tallest.map((b, i) => {
@@ -406,7 +402,7 @@ export function buildCity(THREE, scene, { mobile }) {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uCol: { value: new THREE.Vector3(...beamCols[i % 4]) } },
       vertexShader: /* glsl */`varying vec3 vN; varying vec3 vV; varying float vH; void main(){ vH = position.y / 80.; vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: /* glsl */`uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.); float a = edge * (1. - vH) * (1. - vH) * .085; gl_FragColor = vec4(uCol * a, 1.); }`,
+      fragmentShader: /* glsl */`uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.); float a = edge * (1. - vH) * (1. - vH) * .045; gl_FragColor = vec4(uCol * a, 1.); }`,
     });
     const m = new THREE.Mesh(beamGeo, mat); m.position.set(b.x, b.y + b.h, b.z); m.userData.ph = Math.random() * 10; m.frustumCulled = false; scene.add(m); return m;
   });
@@ -526,6 +522,52 @@ export function buildCity(THREE, scene, { mobile }) {
     };
   });
 
+  // ---------- Times Square: stacked screens at every corner, facing the oncoming camera ----------
+  const tsList = [];
+  for (let z = Math.round(-12 / STREET) * STREET; z >= -48; z -= STREET) {
+    [-1, 1].forEach((side) => {
+      let y = 1.2 + Math.random() * 0.4;
+      const n = 1 + ((Math.random() * 3) | 0);
+      for (let k = 0; k < n && y < 12; k++) {
+        const portrait = Math.random() < 0.3;
+        const h = portrait ? 1.7 + Math.random() * 1.1 : 0.85 + Math.random() * 0.7, w = portrait ? h * 0.5625 : h * 1.7778;
+        tsList.push({ x: side * (1.08 + w / 2 + Math.random() * 0.25), y: y + h / 2, z: z + (Math.random() - 0.5) * 0.3, w, h, portrait });
+        y += h + 0.18 + Math.random() * 0.5;
+      }
+    });
+  }
+  const tsGeo = new THREE.PlaneGeometry(1, 1);
+  const tsSeed = new Float32Array(tsList.length), tsKind = new Float32Array(tsList.length);
+  const tsMat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { ...common, ...adU },
+    vertexShader: /* glsl */`attribute float aSeed; attribute float aKind; varying vec2 vUv; varying float vSeed; varying float vKind; varying float vDist; varying float vY;
+      void main(){ vUv = uv; vSeed = aSeed; vKind = aKind; vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.); vY = wp.y; vec4 mv = viewMatrix * wp; vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */`
+      uniform float uTime; varying vec2 vUv; varying float vSeed; varying float vKind; varying float vDist; varying float vY;
+      ${fogGLSL}
+      ${hashGLSL}
+      ${adGLSL}
+      void main(){
+        if (!gl_FrontFacing) { gl_FragColor = vec4(applyFog(vec3(.012, .012, .016), vDist, vY), 1.); return; }
+        float hs = vSeed, per = 6. + hs * 6., tt = uTime / per + hs * 10., f = fract(tt);
+        float bez = step(.018, vUv.x) * step(vUv.x, .982) * step(.03, vUv.y) * step(vUv.y, .97);
+        vec2 uv = (vUv - .5) / vec2(.964, .94) + .5, zuv = .5 + (uv - .5) * (1. - .04 * f);
+        vec3 sc;
+        if (vKind > .5) { float a0 = mod(floor(tt) + floor(hs * 23.), uNP), a1 = mod(a0 + 1., uNP); sc = mix(adPort(a0, zuv), adPort(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(90., 160.)); }
+        else { float a0 = mod(floor(tt) + floor(hs * 37.), uNL), a1 = mod(a0 + 1., uNL); sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(160., 90.)); }
+        float sweep = smoothstep(.06, 0., abs(fract(uTime * .07 + hs) * 2.6 - .8 - (uv.x + uv.y) * .5)) * .12;
+        vec3 c = mix(vec3(.008), sc * (.66 + .28 * hs) + sweep, bez);
+        gl_FragColor = vec4(applyFog(c, vDist, vY), 1.);
+      }`,
+  });
+  const tsMesh = new THREE.InstancedMesh(tsGeo, tsMat, tsList.length);
+  const tsQ = new THREE.Quaternion(), tsS = new THREE.Vector3(), tsP = new THREE.Vector3();
+  tsList.forEach((b, i) => { tsP.set(b.x, b.y, b.z); tsS.set(b.w, b.h, 1); mtx.compose(tsP, tsQ, tsS); tsMesh.setMatrixAt(i, mtx); tsSeed[i] = Math.random(); tsKind[i] = b.portrait ? 1 : 0; });
+  tsGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(tsSeed, 1));
+  tsGeo.setAttribute('aKind', new THREE.InstancedBufferAttribute(tsKind, 1));
+  tsMesh.frustumCulled = false;
+  scene.add(tsMesh);
+
   // ---------- sky: navy zenith, sodium-lit low clouds on the horizon, stars ----------
   const sky = new THREE.Mesh(new THREE.SphereGeometry(240, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: common,
@@ -537,16 +579,24 @@ export function buildCity(THREE, scene, { mobile }) {
       float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p *= 2.03; a *= .5; } return v; }
       void main(){
         float h = vD.y;
-        vec3 zen = vec3(.01, .016, .045), hor = vec3(.22, .13, .09);
-        vec3 c = mix(hor, zen, smoothstep(-.02, .45, h));
+        // clear night: near-black navy overhead, deep midnight blue at the horizon
+        vec3 zen = vec3(.003, .005, .014), hor = vec3(.028, .042, .078);
+        vec3 c = mix(hor, zen, smoothstep(-.02, .5, h));
         vec2 uv = vec2(atan(vD.z, vD.x) * 3., h * 8.);
-        float cl = smoothstep(.45, .8, fbm(uv + vec2(uTime * .01, 0.)));
-        c += vec3(.35, .2, .14) * cl * smoothstep(.45, .02, h) * smoothstep(-.02, .05, h) * .45;
-        c += vec3(.25, .12, .3) * cl * smoothstep(.6, .15, h) * smoothstep(.05, .2, h) * .15;
+        float cl = smoothstep(.55, .85, fbm(uv + vec2(uTime * .008, 0.)));
+        c += vec3(.02, .026, .04) * cl * smoothstep(.5, .05, h) * smoothstep(-.02, .06, h);
         c = mix(uFog, c, smoothstep(-.06, .04, h));
-        vec2 g = vec2(atan(vD.z, vD.x) * 140., h * 280.);
-        float st = step(.998, hash(floor(g))) * smoothstep(.2, .55, h) * (1. - cl);
-        c += vec3(.8, .85, 1.) * st * .55;
+        // stars, two sizes, gently twinkling
+        vec2 g = vec2(atan(vD.z, vD.x) * 160., h * 320.);
+        float r1 = hash(floor(g)), st = step(.9955, r1) * smoothstep(.06, .4, h) * (1. - cl * .8);
+        st *= .55 + .45 * sin(uTime * (1. + r1 * 3.) + r1 * 60.);
+        vec2 g2 = vec2(atan(vD.z, vD.x) * 60., h * 120.);
+        float st2 = step(.9985, hash(floor(g2) + 7.)) * smoothstep(.1, .45, h);
+        c += vec3(.8, .86, 1.) * (st * .7 + st2 * 1.1);
+        // moon with a soft halo
+        vec3 md = normalize(vec3(-.45, .38, -1.));
+        float mdot = dot(vD, md);
+        c += vec3(.95, .93, .85) * smoothstep(.99955, .9997, mdot) * 1.6 + vec3(.2, .24, .34) * pow(max(mdot, 0.), 240.) * .5;
         gl_FragColor = vec4(c, 1.);
       }`,
   }));
