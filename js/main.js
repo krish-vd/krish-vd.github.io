@@ -31,7 +31,7 @@
   tickClock(); setInterval(tickClock, 1000);
 
   /* ---------- hero phrase cycler ---------- */
-  const phrases = ['agentic AI systems', 'AI for the SOC', 'local-first RAG engines', 'transformers from scratch', 'multi-agent debates', 'quant research agents'];
+  const phrases = ['50 Claude quant skills', 'agentic AI systems', 'AI for the SOC', 'local-first RAG engines', 'transformers from scratch', 'multi-agent debates', 'quant research agents'];
   const scrEl = $('#scr'); let pi = 0;
   setInterval(() => { pi = (pi + 1) % phrases.length; if (scrEl) scramble(scrEl, phrases[pi], 900); }, 3200);
 
@@ -142,6 +142,7 @@
   }
 
   gsap.registerPlugin(ScrollTrigger, ...(typeof SplitText !== 'undefined' ? [SplitText] : []));
+  ScrollTrigger.config({ ignoreMobileResize: true });
 
   /* ---------- smooth scroll ---------- */
   let lenis = null;
@@ -264,18 +265,19 @@
   /* ---------- responsive pinned sections ---------- */
   let pjST = null;
   const mm = gsap.matchMedia();
-  mm.add('(min-width: 901px)', () => {
+  mm.add('all', () => {
     const track = $('#hz-track'), cur = $('#pj-cur'), prog = $('#pj-prog');
     const dist = () => Math.max(0, track.scrollWidth - innerWidth);
     const tween = gsap.to(track, {
       x: () => -dist(), ease: 'none',
       scrollTrigger: {
         trigger: '#projects', pin: true, scrub: 1, start: 'top top', end: () => '+=' + dist() * 1.1, invalidateOnRefresh: true, anticipatePin: 1,
-        onUpdate: (self) => { prog.style.transform = `scaleX(${self.progress})`; const ix = Math.round(self.progress * 5); cur.textContent = String(ix + 1).padStart(2, '0'); pjPrev.disabled = ix === 0; pjNext.disabled = ix === 5; },
+        onUpdate: (self) => { prog.style.transform = `scaleX(${self.progress})`; const last = $$('.pc').length - 1, ix = Math.round(self.progress * last); cur.textContent = String(ix + 1).padStart(2, '0'); pjPrev.disabled = ix === 0; pjNext.disabled = ix === last; },
       },
     });
     $$('.pc').forEach((c) => {
-      gsap.fromTo(c, { rotateY: -24, z: -60, transformPerspective: 1600, transformOrigin: '50% 50%' }, { rotateY: 24, z: -60, ease: 'none', immediateRender: true,
+      const rot = innerWidth < 901 ? 10 : 24;
+      gsap.fromTo(c, { rotateY: -rot, z: -60, transformPerspective: 1600, transformOrigin: '50% 50%' }, { rotateY: rot, z: -60, ease: 'none', immediateRender: true,
         scrollTrigger: { trigger: c, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } });
     });
     pjST = tween.scrollTrigger;

@@ -7,12 +7,14 @@
   const sr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-  function cam(w, h, ry, rx, dist = 6.2, fov = 1.05) {
-    const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), f = Math.min(w, h) * fov;
+  // fit every scene inside the card art: scale to the shorter side (height-weighted) and sit
+  // the centre a little low so tall parts clear the label row at the top
+  function cam(w, h, ry, rx, dist = 6.2) {
+    const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), f = Math.min(w * 0.85, h * 1.02) * 0.82;
     return (x, y, z) => {
       const X = x * cy + z * sy; let Z = -x * sy + z * cy;
       const Y = y * cx - Z * sx; Z = y * sx + Z * cx;
-      const s = f / (Z + dist); return [w / 2 + X * s, h / 2 - Y * s, s];
+      const s = f / (Z + dist); return [w / 2 + X * s, h * 0.57 - Y * s, s];
     };
   }
   const mk = (ctx, P) => ({
@@ -24,6 +26,30 @@
   const circle = (r, y, n = 56) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
 
   const SCENES = {
+    // Claude Quant Skills: 3D candlesticks + equity curve, a sizing cursor, and an orbit of 50 skills
+    quant() {
+      seed = 41; const n = 18, K = []; let p = 0;
+      for (let i = 0; i < n; i++) { const o = p, c = o + (sr() - 0.42) * 0.5; K.push({ o, c, h: Math.max(o, c) + sr() * 0.22, l: Math.min(o, c) - sr() * 0.22 }); p = c; }
+      const vals = K.flatMap((k) => [k.h, k.l]), mn = Math.min(...vals), mx = Math.max(...vals);
+      const Y = (v) => -1.05 + ((v - mn) / (mx - mn)) * 1.9, X = (i) => -1.9 + i * (3.8 / (n - 1));
+      return { rx: 0.28, draw(d, t) {
+        for (let k = -2; k <= 2; k++) d.line([-2.1, -1.25, k * 0.4], [2.1, -1.25, k * 0.4], ST, 0.08);
+        K.forEach((k, i) => {
+          const col = k.c >= k.o ? RD : AM, x = X(i), w = 0.065, y0 = Y(Math.min(k.o, k.c)), y1 = Y(Math.max(k.o, k.c)) + 0.02;
+          d.line([x, Y(k.l), 0], [x, Y(k.h), 0], col, 0.55);
+          d.poly([[x - w, y0, -w], [x + w, y0, -w], [x + w, y1, -w], [x - w, y1, -w]], col, 0.85, 1, true);
+          d.poly([[x - w, y0, w], [x + w, y0, w], [x + w, y1, w], [x - w, y1, w]], col, 0.35, 1, true);
+        });
+        d.poly(K.map((k, i) => [X(i), Y(k.c) + 0.38 + Math.sin(i * 0.7 + t) * 0.03, -0.6]), VI, 0.85, 1.3);
+        const si = Math.floor((t * 1.6) % n), k = K[si];
+        d.line([X(si), -1.25, 0], [X(si), 1.15, 0], WH, 0.22); d.dot([X(si), Y(k.c), 0], WH, 1, 2.6);
+        d.text([X(si), Y(k.h) + 0.08, 0], `size ${1 + (si % 4)} lot · R ${(1.2 + (si % 5) * 0.4).toFixed(1)}`, AM, 0.95);
+        const hot = Math.floor(t * 3) % 50;
+        for (let i = 0; i < 50; i++) { const a = (i / 50) * Math.PI * 2 + t * 0.15; d.dot([Math.cos(a) * 2.3, 1.42 + Math.sin(a * 3 + t) * 0.05, Math.sin(a) * 2.3], i === hot ? RD : ST, i === hot ? 1 : 0.5, i === hot ? 2.8 : 1.2); }
+        d.text([0, 1.65, 0], '50 SKILLS · INDIA + US', ST, 0.75);
+      } };
+    },
+
     // PCS: wealth data rendered as a city of financial towers
     city() {
       seed = 11; const T = [];

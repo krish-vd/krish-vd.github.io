@@ -76,8 +76,11 @@
     <li><a href="#contact">Contact</a></li>
     <span class="nav-ind" id="nav-ind"></span>
   </ul>
-  <a class="nav-cta" href="#contact" data-magnetic>Let's talk ↗</a>
-  <button class="burger" id="burger" aria-label="Menu">Menu</button>
+  <div class="nav-r">
+    <button class="snd" id="snd" aria-label="Toggle background sound" aria-pressed="false"><span class="eq"><i></i><i></i><i></i><i></i></span><span class="snd-t">Sound</span></button>
+    <a class="nav-cta" href="#contact" data-magnetic>Let's talk ↗</a>
+    <button class="burger" id="burger" aria-label="Menu">Menu</button>
+  </div>
 </header>
 <nav class="mmenu" id="mmenu">
   <a href="#about"><span>01</span>About</a>
@@ -199,9 +202,19 @@
         <div class="sh"><span class="sh-i">[03]</span><span class="sh-l" data-scr>Projects</span><span class="sh-r"></span></div>
         <h2 class="st">Selected <em>work.</em></h2>
       </div>
-      <div class="pj-ctr"><b><span id="pj-cur">01</span> / 06</b><div class="pj-nav"><button class="pj-btn" id="pj-prev" aria-label="Previous project" disabled>←</button><button class="pj-btn" id="pj-next" aria-label="Next project">→</button></div><div class="pj-prog"><i id="pj-prog"></i></div></div>
+      <div class="pj-ctr"><b><span id="pj-cur">01</span> / 07</b><div class="pj-nav"><button class="pj-btn" id="pj-prev" aria-label="Previous project" disabled>←</button><button class="pj-btn" id="pj-next" aria-label="Next project">→</button></div><div class="pj-prog"><i id="pj-prog"></i></div></div>
     </div>
     <div class="hz-track" id="hz-track">
+
+      <article class="pc corners spot flag" data-tilt>
+        <div class="pc-art"><div class="pc-grid"></div><div class="pc-scan"></div><canvas class="pc-cv" data-scene="quant"></canvas><div class="pc-meta"><span>★ Flagship · 50 Claude skills</span><b>● Open source · MIT</b></div></div>
+        <div class="pc-body">
+          <div class="pc-top"><span class="flag-badge">★ Flagship / Claude Skills</span><a href="https://github.com/krish-vd/claude-quant-skills" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <h3>Claude Quant Skills</h3>
+          <p>50 evidence-first Claude skills for investors and traders in Indian and US markets — costs, position sizing, backtests, options and tax. Ask in plain words; Claude picks the right skill, runs a tested calculator on official data, and explains the result instead of guessing numbers.</p>
+          <div class="chips"><span class="chip">Claude Skills</span><span class="chip">Python</span><span class="chip">50 Skills</span><span class="chip">India + US</span><span class="chip">Backtesting</span><span class="chip">MIT</span></div>
+        </div>
+      </article>
 
       <article class="pc corners spot" data-tilt>
         <div class="pc-art"><div class="pc-grid"></div><div class="pc-scan"></div><canvas class="pc-cv" data-scene="city"></canvas><div class="pc-meta"><span>PRJ_01 · Wealth data towers</span><b>● Production</b></div></div>
@@ -275,7 +288,29 @@
     <p class="about-text" data-r style="margin-top:2rem"><span style="display:block;max-width:680px;font-size:1rem;line-height:1.9;color:var(--mu)">I build production-grade AI agents using the <strong>Claude API</strong>, <strong>Claude Code</strong>, and <strong>MCP (Model Context Protocol)</strong> servers — orchestrating multi-step reasoning, tool use, and agentic workflows across finance and software domains.</span></p>
 
     <div class="ag-list">
-      <article class="ag corners" style="--i:0">
+      <article class="ag corners flag" style="--i:0">
+        <div>
+          <div class="ag-lbl"><b>★ FLAGSHIP</b><span>Claude Skills · Indian &amp; US Markets</span><a class="card-link" href="https://github.com/krish-vd/claude-quant-skills" target="_blank" rel="noopener">GitHub ↗</a></div>
+          <h3>Claude Quant Skills</h3>
+          <p>Fifty Claude skills for investors and traders across Indian and US markets, including commodities and crypto — market conditions, screening, trade planning, futures and options, backtesting, journaling, long-term investing and tax. Ask in plain words, such as "how many lots of NIFTY can I trade?" or "backtest this idea and tell me if I can trust it", and Claude routes to the right skill, runs a tested calculator on official data and explains the result. Built as a strategy enhancer that sharpens your own process, not a tip machine — Python and Claude Code only, no API keys, no paid data, no third-party packages, with tests in CI and an MIT licence.</p>
+          <div class="ag-det">
+            <div><span>Architecture</span>Plain-language request → skill routing → tested Python calculators → explained, sourced answer</div>
+            <div><span>Coverage</span>Costs · sizing · market regime · screeners · options · backtests · journal · SIP · tax</div>
+            <div><span>Data</span>Official sources — NSE, SEC filings &amp; 13F, CFTC positioning, mutual fund NAVs</div>
+          </div>
+        </div>
+        <div class="pipe">
+          <div class="pipe-h">// Ask → route → compute</div>
+          <div class="pn" style="--i:0"><b>01</b>Question in plain words</div>
+          <div class="pn" style="--i:1"><b>02</b>Route to 1 of 50 skills</div>
+          <div class="pn" style="--i:2"><b>03</b>Official data · NSE · SEC · CFTC</div>
+          <div class="pn" style="--i:3"><b>04</b>Tested calculator · no guessing</div>
+          <div class="pn" style="--i:4"><b>05</b>Costs, risk &amp; bias checks</div>
+          <div class="pn" style="--i:5"><b>06</b>Explained answer + caveats</div>
+        </div>
+      </article>
+
+      <article class="ag corners" style="--i:1">
         <div>
           <div class="ag-lbl"><b>AGT_01</b><span>Semantic Search · Local-First</span><a class="card-link" href="https://github.com/krish-vd/askmyrepo" target="_blank" rel="noopener">GitHub ↗</a></div>
           <h3>AskMyRepo</h3>
@@ -297,7 +332,7 @@
         </div>
       </article>
 
-      <article class="ag corners" style="--i:1">
+      <article class="ag corners" style="--i:2">
         <div>
           <div class="ag-lbl"><b>AGT_02</b><span>Multi-Agent Orchestration · Claude Code Subagents</span><a class="card-link" href="https://github.com/krish-vd/RedTeamCrucible" target="_blank" rel="noopener">GitHub ↗</a></div>
           <h3>RedTeamCrucible</h3>
@@ -319,7 +354,7 @@
         </div>
       </article>
 
-      <article class="ag corners" style="--i:2">
+      <article class="ag corners" style="--i:3">
         <div>
           <div class="ag-lbl"><b>AGT_03</b><span>Quantitative Finance · Reverse DCF</span><a class="card-link" href="https://github.com/krish-vd/rdcf-engine" target="_blank" rel="noopener">GitHub ↗</a></div>
           <h3>RDCF Engine</h3>
@@ -444,6 +479,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
 <script src="js/main.js"></script>
 <script src="js/cards.js"></script>
+<script src="js/audio.js"></script>
 <script type="module" src="js/core.js"></script>
 </body>
 </html>
