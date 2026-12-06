@@ -169,7 +169,11 @@
   items.forEach((it) => { fit(it); ro.observe(it.cv); io.observe(it.cv); });
 
   const t0 = performance.now();
+  let lastDraw = 0;
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - lastDraw < 15) return;
+    lastDraw = now;
     const t = RM ? 4 : (now - t0) / 1000;
     items.forEach((it) => {
       if (!it.vis || !it.w) return;
@@ -179,7 +183,6 @@
       const P = cam(w, h, t * 0.22 + it.mx * 1.4, sc.rx);
       sc.draw(mk(ctx, P), t, ctx, w, h);
     });
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();

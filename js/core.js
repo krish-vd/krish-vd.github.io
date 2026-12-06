@@ -12,7 +12,7 @@ const S = (window.CORE = window.CORE || { target: 0, x: 0, dim: 1, s: 1, mx: 0, 
 const canvas = document.getElementById('core');
 const mobile = matchMedia('(max-width: 900px)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const N = mobile ? 4500 : 9000;
+const N = mobile ? 1800 : 3200;
 
 let renderer;
 try {
@@ -21,7 +21,8 @@ try {
   document.documentElement.classList.add('no-gl');
   throw e;
 }
-const PR = Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.6);
+const PR_MAX = Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.6);
+let PR = PR_MAX;
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x0e0d0f, 1);
@@ -190,7 +191,7 @@ orbit.position.z = -7;
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.35 : 0.42, 0.35, 0.12);
-composer.addPass(bloom);
+if (!mobile) composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
@@ -208,7 +209,7 @@ const grade = new ShaderPass({
       gl_FragColor = vec4(c, 1.);
     }`,
 });
-composer.addPass(grade);
+if (!mobile) composer.addPass(grade);
 composer.addPass(new OutputPass());
 
 let lastW = innerWidth, lastH = innerHeight;
@@ -225,6 +226,20 @@ addEventListener('resize', resize);
 const ptsEl = document.getElementById('hud-pts'); if (ptsEl) ptsEl.textContent = N.toLocaleString('en-US');
 const fpsEl = document.getElementById('hud-fps');
 
+// adaptive resolution: learn the display's frame interval, then trade pixels for steady motion
+let best = 1, win = 0, winN = 0, calm = 0;
+function adapt(dt) {
+  if (dt <= 0) return;
+  best = Math.min(best, Math.max(dt, 1 / 250));
+  win += dt; winN++;
+  if (winN < 20) return;
+  const avg = win / winN; win = 0; winN = 0;
+  let next = PR;
+  if (avg > best * 1.3 && PR > 0.6) { next = Math.max(0.6, PR - 0.15); calm = 0; }
+  else if (avg < best * 1.08) { if (++calm > 6 && PR < PR_MAX) { next = Math.min(PR_MAX, PR + 0.1); calm = 0; } }
+  else calm = 0;
+  if (next !== PR) { PR = next; renderer.setPixelRatio(PR); composer.setPixelRatio(PR); mat.uniforms.uPR.value = PR; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+}
 const clock = new THREE.Clock();
 const cam = { x: 0, y: 32, z: 34, pitch: -0.5 };
 let morph = 0, gx = 0, dim = 1, sc = 1, rx = 0, ry = 0, spin = 0, frames = 0, acc = 0;
@@ -261,6 +276,7 @@ function tick() {
 
   grade.uniforms.uTime.value = t;
   composer.render();
+  adapt(dt);
   frames++; acc += dt; if (acc > 0.5 && fpsEl) { fpsEl.textContent = Math.round(frames / acc); frames = 0; acc = 0; }
   requestAnimationFrame(tick);
 }

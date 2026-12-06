@@ -103,7 +103,7 @@ export function buildCity(THREE, scene, { mobile }) {
         if (glass) c += alb * .12 * (1. - win);
 
         // windows with interior mapping: a 3D room behind every lit pane
-        float r = hash(id + seed * 113.1);
+        float r = hash(id + seed * 113.1 + floor(uTime / (12. + 40. * hash(id + seed * 3.3))) * .173);
         float band = step(.9, hash(vec2(id.y, seed * 17.3)));
         float p = (glass ? .24 : .34) + band * .5;
         float lit = step(1. - p, r) * win * (roof ? 0. : 1.);
@@ -130,7 +130,7 @@ export function buildCity(THREE, scene, { mobile }) {
         // coloured floodlit crowns
         if (crown > .5 && !roof) {
           float k = smoothstep(top - 1.3, top - .05, vW.y);
-          c += pal(seed * 3.7) * k * .42;
+          c += pal(seed * 3.7 + uTime * .015) * k * .42;
         }
         // LED corner trims on glass towers, colour flowing upward
         if (glass && seed > .55 && !roof) {
@@ -149,6 +149,37 @@ export function buildCity(THREE, scene, { mobile }) {
           vec3 bcol = mix(pal(hb + uTime * .03), pal(hb + .35 + uTime * .03), bf.y + .3 * sin(bf.x * 6. + uTime * (1. + hb)));
           float scan = .85 + .15 * sin(bf.y * 80.);
           c = mix(c, bcol * .75 * scan, hasB * inB);
+        }
+        // Times Square: the avenue walls between z -48 and -12 are wrapped in giant animated screens
+        float tsZone = step(-48., vW.z) * step(vW.z, -12.) * step(abs(vW.x), 4.6) * step(N.x * sign(vW.x), -.5) * step(.45, vW.y) * step(vW.y, 11.) * (roof ? 0. : 1.);
+        if (tsZone > .5) {
+          vec2 pc = vec2(vW.z / 2.3, (vW.y - .45) / 1.75), pid = floor(pc), pf = fract(pc);
+          float hs = hash(pid + floor(vW.x)), ty = fract(hs * 7.1);
+          float gap = step(.04, pf.x) * step(pf.x, .96) * step(.05, pf.y) * step(pf.y, .95);
+          vec3 sc;
+          if (ty < .4) {                       // video: flowing colour fields
+            vec2 q = pf * vec2(2.3, 1.75);
+            float v = sin(q.x * 2.1 + uTime * (.8 + hs)) + sin(q.y * 3.3 - uTime * 1.1 + hs * 6.) + sin((q.x + q.y) * 1.7 + uTime * .6);
+            sc = mix(pal(hs + uTime * .05), pal(hs + .4 + uTime * .05), .5 + .5 * sin(v));
+          } else if (ty < .65) {               // scrolling headline
+            float u = pf.x * 9. + uTime * 1.8, row = floor(pf.y * 3.);
+            float g = step(.3, hash(vec2(floor(u), row + hs * 9.))) * step(.15, fract(u)) * step(.2, fract(pf.y * 3.)) * step(fract(pf.y * 3.), .8);
+            sc = mix(pal(hs) * .15, vec3(1.), g);
+          } else if (ty < .85) {               // brand panel with a pulsing emblem
+            float d = length((pf - .5) * vec2(2.3, 1.75));
+            sc = pal(hs * 3.) * (.35 + .65 * smoothstep(.55, .5, d) * (.75 + .25 * sin(uTime * 3. + hs * 9.)));
+          } else {                             // hard ad cuts
+            float cut = floor(uTime * .7 + hs * 5.);
+            sc = pal(hash(vec2(cut, hs))) * (.6 + .4 * step(.5, fract(pf.y * 6. + uTime)));
+          }
+          c = mix(vec3(.01), sc * 1.25, gap);
+        }
+        // Times Square style LED news tickers wrapped around a few Midtown towers
+        if (!glass && !roof && seed > .3 && seed < .42 && vW.z < -50. && vW.z > -120. && vW.y > 3.05 && vW.y < 3.45) {
+          float u = across * 3.2 + uTime * 2.4, gy = (vW.y - 3.05) / .4;
+          float glyph = step(.35, hash(vec2(floor(u), floor(gy * 5.) + floor(uTime * .2)))) * step(.15, fract(u)) * step(.12, gy) * step(gy, .88);
+          vec3 tc = seed < .34 ? vec3(1., .25, .12) : seed < .38 ? vec3(1., .75, .2) : vec3(.4, .85, 1.);
+          c = mix(vec3(.02), tc, glyph) + tc * .08;
         }
         if (roof) c = alb * .03 + (crown > .5 ? pal(seed * 3.7) * .05 : vec3(0.));
         gl_FragColor = vec4(applyFog(c, vDist, vW.y), 1.);
@@ -185,6 +216,9 @@ export function buildCity(THREE, scene, { mobile }) {
         c += vec3(1., .55, .22) * pool * .085;
         // wet-street sheen picking up traffic colour
         c += vec3(.9, .2, .15) * onAve * smoothstep(.9, .2, dAve) * .02 + vec3(.8, .8, .7) * onAve * .012;
+        // colour spill from the Times Square screens onto the street
+        float ts = smoothstep(-56., -42., vW.z) * smoothstep(-4., -18., vW.z) * smoothstep(6., 1., abs(vW.x));
+        c += mix(vec3(1., .3, .75), vec3(.3, .75, 1.), .5 + .5 * sin(uTime * .7 + vW.z * .3)) * ts * (.12 + .04 * sin(uTime * 2. + vW.z));
         gl_FragColor = vec4(applyFog(c, vDist, 0.), 1.);
       }`,
   });
@@ -377,6 +411,121 @@ export function buildCity(THREE, scene, { mobile }) {
     const m = new THREE.Mesh(beamGeo, mat); m.position.set(b.x, b.y + b.h, b.z); m.userData.ph = Math.random() * 10; m.frustumCulled = false; scene.add(m); return m;
   });
 
+  // ---------- cars and yellow cabs (instanced bodies driving on the right) ----------
+  const NCAR = mobile ? 220 : 560;
+  const carGeo = new THREE.BoxGeometry(0.13, 0.09, 0.28); carGeo.translate(0, 0.07, 0);
+  const cLane = new Float32Array(NCAR * 4), cMisc = new Float32Array(NCAR * 2);
+  for (let i = 0; i < NCAR; i++) {
+    const onAve = Math.random() < 0.8, dir = Math.random() < 0.5 ? 1 : -1;
+    const fixed = onAve ? Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE - dir * (0.3 + Math.random() * 0.45)
+                        : Math.round((zMin + Math.random() * (zMax - zMin)) / STREET) * STREET + dir * (0.1 + Math.random() * 0.12);
+    cLane.set([onAve ? 1 : 0, fixed, (onAve ? 3.5 : 2.2) + Math.random() * 3, dir], i * 4);
+    cMisc.set([Math.random() * 600, Math.random() < 0.55 ? 1 : 0], i * 2);
+  }
+  carGeo.setAttribute('aLane', new THREE.InstancedBufferAttribute(cLane, 4));
+  carGeo.setAttribute('aMisc', new THREE.InstancedBufferAttribute(cMisc, 2));
+  const carMat = new THREE.ShaderMaterial({
+    uniforms: { ...common, uL: { value: zMax - zMin }, uZ0: { value: zMin }, uX: { value: xSpan * 2 } },
+    vertexShader: /* glsl */`
+      attribute vec4 aLane; attribute vec2 aMisc; uniform float uTime, uL, uZ0, uX;
+      varying vec3 vN; varying vec3 vLocal; varying float vTaxi; varying float vDist;
+      void main(){
+        float L = aLane.x > .5 ? uL : uX;
+        float s = mod(aMisc.x + uTime * aLane.z * aLane.w, L);
+        vec3 lp = position, n = normal, base;
+        if (aLane.x > .5) { base = vec3(aLane.y, 0., uZ0 + s); if (aLane.w < 0.) { lp.z = -lp.z; n.z = -n.z; } }
+        else { base = vec3(-uX * .5 + s, 0., aLane.y); lp = vec3(lp.z * sign(aLane.w), lp.y, lp.x); n = vec3(n.z * sign(aLane.w), n.y, n.x); }
+        vLocal = position; vN = n; vTaxi = aMisc.y;
+        vec4 mv = viewMatrix * vec4(base + lp, 1.); vDist = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec3 vN; varying vec3 vLocal; varying float vTaxi; varying float vDist;
+      ${fogGLSL}
+      void main(){
+        vec3 body = vTaxi > .5 ? vec3(.95, .66, .08) : vec3(.06, .065, .08);
+        vec3 c = body * (.22 + .3 * max(vN.y, 0.)) + vec3(1., .5, .2) * .04;
+        float lamp = step(.05, vLocal.y) * step(vLocal.y, .09) * step(.025, abs(vLocal.x));
+        c += vec3(1., .95, .8) * step(.135, vLocal.z) * lamp * 2. + vec3(1., .08, .05) * step(vLocal.z, -.135) * lamp * 1.6;
+        if (vTaxi > .5 && vLocal.y > .11 && abs(vLocal.z) < .05 && abs(vLocal.x) < .04) c += vec3(1., .85, .45) * .9;
+        gl_FragColor = vec4(applyFog(c, vDist, 0.), 1.);
+      }`,
+  });
+  const cars = new THREE.InstancedMesh(carGeo, carMat, NCAR);
+  cars.frustumCulled = false; scene.add(cars);
+
+  // ---------- steam rising from street vents ----------
+  const VENTS = mobile ? 16 : 42, PER = 26, vPos = [], vR = [];
+  for (let v = 0; v < VENTS; v++) {
+    const ax = Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE + (Math.random() - 0.5) * 1.1, z = zMin + 30 + Math.random() * (zMax - zMin - 40);
+    for (let k = 0; k < PER; k++) { vPos.push(ax, 0, z); vR.push(Math.random(), Math.random()); }
+  }
+  const stGeo = new THREE.BufferGeometry();
+  stGeo.setAttribute('position', new THREE.Float32BufferAttribute(vPos, 3));
+  stGeo.setAttribute('aR', new THREE.Float32BufferAttribute(vR, 2));
+  const steam = new THREE.Points(stGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: common,
+    vertexShader: /* glsl */`attribute vec2 aR; uniform float uTime; varying float vA;
+      void main(){ float t = fract(uTime * .11 + aR.x);
+        vec3 p = position + vec3((aR.y - .5) * t * .9 + sin(uTime * .6 + aR.x * 9.) * .12 * t, t * 1.9, cos(aR.y * 20.) * t * .4);
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+        vA = sin(t * 3.14159) * .085 * clamp(1. - (-mv.z) / 80., 0., 1.); gl_PointSize = (50. + t * 210.) / -mv.z; }`,
+    fragmentShader: /* glsl */`varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); gl_FragColor = vec4(vec3(1., .82, .66) * a * vA, 1.); }`,
+  }));
+  steam.frustumCulled = false; scene.add(steam);
+
+  // ---------- emergency vehicles with red/blue strobes ----------
+  const EM = 4, emPos = [], emA = [];
+  for (let i = 0; i < EM; i++) {
+    const dir = i % 2 ? 1 : -1, x = (i < 2 ? 0 : (i === 2 ? 2 : -2) * AVE) - dir * 0.55, off = Math.random() * 300;
+    for (let side = 0; side < 2; side++) { emPos.push(x + (side - 0.5) * 0.08, 0.17, off); emA.push(dir * (13 + i * 2), side); }
+  }
+  const emGeo = new THREE.BufferGeometry();
+  emGeo.setAttribute('position', new THREE.Float32BufferAttribute(emPos, 3));
+  emGeo.setAttribute('aE', new THREE.Float32BufferAttribute(emA, 2));
+  const emergency = new THREE.Points(emGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...common, uL: { value: zMax - zMin }, uZ0: { value: zMin } },
+    vertexShader: /* glsl */`attribute vec2 aE; uniform float uTime, uL, uZ0; varying vec3 vC; varying float vA;
+      void main(){ vec3 p = position; p.z = uZ0 + mod(position.z + uTime * aE.x, uL);
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+        float ph = step(0., sin(uTime * 18. + aE.y * 3.14159)) * step(0., sin(uTime * 4.));
+        vC = aE.y > .5 ? vec3(.2, .4, 1.) : vec3(1., .1, .1); vA = (.25 + ph) * clamp(1. - (-mv.z) / 120., 0., 1.);
+        gl_PointSize = 90. / -mv.z; }`,
+    fragmentShader: /* glsl */`varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); gl_FragColor = vec4(vC * a * a * vA * 1.6, 1.); }`,
+  }));
+  emergency.frustumCulled = false; scene.add(emergency);
+
+  // ---------- news helicopters circling Midtown with searchlights ----------
+  const heliLightGeo = new THREE.BufferGeometry();
+  heliLightGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+  heliLightGeo.setAttribute('aK', new THREE.Float32BufferAttribute([0, 1, 0, 1], 1));
+  const heliLights = new THREE.Points(heliLightGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: common,
+    vertexShader: /* glsl */`attribute float aK; uniform float uTime; varying vec3 vC; varying float vA;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+        float b = aK > .5 ? step(.92, fract(uTime * .9 + position.x)) : pow(.5 + .5 * sin(uTime * 3.), 6.);
+        vC = aK > .5 ? vec3(1.) : vec3(1., .15, .1); vA = .15 + b * 1.4; gl_PointSize = 120. / -mv.z; }`,
+    fragmentShader: /* glsl */`varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); gl_FragColor = vec4(vC * a * a * vA, 1.); }`,
+  }));
+  heliLights.frustumCulled = false; scene.add(heliLights);
+  const coneGeo = new THREE.CylinderGeometry(0.15, 2.6, 30, 20, 1, true).translate(0, -15, 0);
+  const coneMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */`varying vec3 vN; varying vec3 vV; varying float vH; void main(){ vH = -position.y / 30.; vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: /* glsl */`varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.); gl_FragColor = vec4(vec3(.85, .92, 1.) * e * (1. - vH * .6) * .07, 1.); }`,
+  });
+  const helis = [0, 1].map((k) => {
+    const cone = new THREE.Mesh(coneGeo, coneMat); cone.frustumCulled = false; scene.add(cone);
+    const cx = k ? 8 : -6, cz = k ? -95 : -60, r = k ? 22 : 16, y = k ? 28 : 23, sp = k ? -0.05 : 0.07;
+    return (t) => {
+      const a = t * sp + k * 2.2, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      const arr = heliLightGeo.attributes.position.array;
+      arr.set([x, y, z, x + 0.25, y + 0.1, z], k * 6);
+      cone.position.set(x, y - 0.3, z);
+      cone.rotation.set(Math.sin(t * 0.4 + k) * 0.35, 0, Math.cos(t * 0.33 + k) * 0.35);
+    };
+  });
+
   // ---------- sky: navy zenith, sodium-lit low clouds on the horizon, stars ----------
   const sky = new THREE.Mesh(new THREE.SphereGeometry(240, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: common,
@@ -407,6 +556,7 @@ export function buildCity(THREE, scene, { mobile }) {
   return {
     update(t, camPos) {
       uTime.value = t; if (camPos) sky.position.copy(camPos);
+      helis.forEach((h) => h(t)); heliLightGeo.attributes.position.needsUpdate = true;
       beams.forEach((m) => { const ph = m.userData.ph; m.rotation.z = Math.sin(t * 0.16 + ph) * 0.5; m.rotation.x = Math.cos(t * 0.12 + ph * 1.3) * 0.35; });
     },
   };

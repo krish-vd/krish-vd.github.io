@@ -524,3 +524,15 @@ body{letter-spacing:-.005em}
 }
 .snd .ico{display:block;min-width:18px}
 .snd.off .ico-on,.snd:not(.off) .ico-off{display:none}
+
+/* minimal loader */
+.boot-top{font-size:.62rem;letter-spacing:.22em;color:var(--mu)}
+.boot-tag{font-family:var(--disp);font-size:clamp(1.2rem,2.6vw,1.8rem);font-weight:400;letter-spacing:-.02em;color:var(--tx);opacity:.85}
+/* phones: nav fixed and steady */
+@media (hover:none),(pointer:coarse){ .nav{transform:none!important} }
+
+/* performance: backdrop blur over an animated WebGL canvas re-blurs every frame; use solid glass */
+.corners{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,11,16,.82)}
+.ag{background:rgba(9,10,15,.9)}
+.pj-btn,.totop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,11,16,.85)}
+.fx-scrim,#core{will-change:transform;transform:translateZ(0)}

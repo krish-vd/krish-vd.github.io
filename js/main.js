@@ -91,12 +91,16 @@
   const pjPrev = $('#pj-prev'), pjNext = $('#pj-next');
   const totop = $('#totop'), totopRing = $('#totop-ring');
   const box = (el) => (el.parentElement && el.parentElement.classList.contains('pin-spacer') ? el.parentElement : el).getBoundingClientRect();
+  let boxes = [];
+  const measure = () => { boxes = secs.map((el) => { const r = box(el); return { top: r.top + scrollY, h: r.height }; }); };
+  measure(); addEventListener('resize', measure); addEventListener('load', measure);
+  window.__measureSecs = measure;
   function updateCore() {
-    const mid = innerHeight * 0.5;
+    const mid = innerHeight * 0.5, sy = scrollY;
     let i = 0, k = 0;
-    for (let j = 0; j < secs.length; j++) {
-      const r = box(secs[j]);
-      if (r.top <= mid) { i = j; const p = (mid - r.top) / Math.max(1, r.height); k = j < secs.length - 1 ? Math.min(1, Math.max(0, (p - 0.78) / 0.22)) : 0; }
+    for (let j = 0; j < boxes.length; j++) {
+      const top = boxes[j].top - sy;
+      if (top <= mid) { i = j; const p = (mid - top) / Math.max(1, boxes[j].h); k = j < secs.length - 1 ? Math.min(1, Math.max(0, (p - 0.78) / 0.22)) : 0; }
     }
     const a = secs[i].dataset, b = (secs[i + 1] || secs[i]).dataset, lerp = (x, y) => +x + (+y - +x) * k;
     CORE.target = i + k; CORE.x = lerp(a.x, b.x); CORE.dim = lerp(a.dim, b.dim); CORE.s = lerp(a.s, b.s);
@@ -123,8 +127,17 @@
     navLinks.forEach((a) => { const on = a.getAttribute('href') === '#' + id; a.classList.toggle('act', on); if (on) hit = a; });
     if (ind) { if (hit) { ind.style.opacity = 1; ind.style.left = hit.offsetLeft + 'px'; ind.style.width = hit.offsetWidth + 'px'; } else ind.style.opacity = 0; }
   }
-  let lastY = 0;
-  function navHide() { const y = scrollY; if (nav) nav.classList.toggle('hide', y > lastY && y > 300 && !mmenu.classList.contains('open')); lastY = y; }
+  // hide the nav only on deliberate scrolls (desktop); on touch screens it stays put
+  const TOUCH = matchMedia('(hover: none), (pointer: coarse)').matches;
+  let lastY = 0, run = 0;
+  function navHide() {
+    if (!nav || TOUCH) return;
+    const y = scrollY, d = y - lastY; lastY = y;
+    if (Math.abs(d) < 1) return;
+    run = Math.sign(d) === Math.sign(run) ? run + d : d;
+    if (y < 300 || mmenu.classList.contains('open') || run < -24) nav.classList.remove('hide');
+    else if (run > 60) nav.classList.add('hide');
+  }
 
   /* ---------- pointer → core tilt, cursor, spotlight ---------- */
   addEventListener('pointermove', (e) => { CORE.mx = e.clientX / innerWidth - 0.5; CORE.my = e.clientY / innerHeight - 0.5; }, { passive: true });
@@ -143,6 +156,7 @@
 
   gsap.registerPlugin(ScrollTrigger, ...(typeof SplitText !== 'undefined' ? [SplitText] : []));
   ScrollTrigger.config({ ignoreMobileResize: true });
+  ScrollTrigger.addEventListener('refresh', () => window.__measureSecs && window.__measureSecs());
 
   /* ---------- smooth scroll ---------- */
   let lenis = null;
@@ -189,10 +203,9 @@
     const dir = +mq.dataset.dir || 1; let x = 0, skew = 0;
     gsap.ticker.add((time, dt) => {
       const v = lenis ? lenis.velocity : 0, half = tr.scrollWidth / 2;
-      const sgn = lenis && lenis.direction ? lenis.direction : 1;
-      x -= (dt * 0.05 + Math.abs(v) * 0.5) * dir * sgn;
+      x -= (dt * 0.035 + Math.min(Math.abs(v), 30) * 0.06) * dir;
       if (x <= -half) x += half; if (x > 0) x -= half;
-      skew += (Math.max(-12, Math.min(12, v * -0.25)) - skew) * 0.1;
+      skew += (Math.max(-3, Math.min(3, v * -0.06)) - skew) * 0.08;
       tr.style.transform = `translate3d(${x}px,0,0) skewX(${skew.toFixed(2)}deg)`;
     });
   });
@@ -322,7 +335,7 @@
   let coreReady = false; addEventListener('core:ready', () => (coreReady = true), { once: true });
   const tl = gsap.timeline();
   tl.to(o, {
-    v: 100, duration: 2.4, ease: 'power2.inOut',
+    v: 100, duration: 1.9, ease: 'power2.inOut',
     onUpdate: () => {
       num.textContent = String(Math.round(o.v)).padStart(3, '0'); bar.style.transform = `scaleX(${o.v / 100})`;
       const shown = Math.min(lines.length, Math.floor((o.v / 100) * lines.length + 0.3)); lines.forEach((l, i) => l.classList.toggle('on', i < shown));
