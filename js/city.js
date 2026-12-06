@@ -39,11 +39,14 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
       const bx0 = ax + AVE_W / 2, bx1 = ax + AVE - AVE_W / 2, bz0 = sz + ST_W / 2, bz1 = sz + STREET - ST_W / 2;
       const n = 2 + (Math.random() < 0.5 ? 1 : 0), bw = (bx1 - bx0) / n;
       for (let k = 0; k < n; k++) {
-        const cx = bx0 + bw * (k + 0.5), cz = (bz0 + bz1) / 2;
-        const w = bw * (0.86 + Math.random() * 0.12), d = (bz1 - bz0) * (0.8 + Math.random() * 0.18);
+        let cx = bx0 + bw * (k + 0.5); const cz = (bz0 + bz1) / 2;
+        let w = bw * (0.86 + Math.random() * 0.12); const d = (bz1 - bz0) * (0.8 + Math.random() * 0.18);
+        const inTS = cz < -8 && cz > -62 && Math.abs(cx) < 7;   // Times Square: tall, screen-covered masonry
+        if (inTS && Math.abs(cx) - w / 2 < 2.0) { const nw = Math.abs(cx) + w / 2 - 2.0; if (nw < 0.5) continue; w = nw; cx = Math.sign(cx) * (2.0 + nw / 2); }
         let h = 0.9 + Math.random() * 2.6 + cluster(cz, cx) * Math.pow(Math.random(), 1.3);
         if (Math.random() < 0.025) h += 10 + Math.random() * 12;
-        const seed = Math.random(), glass = h > 8 && Math.random() < 0.42;
+        if (inTS) h = Math.max(h, 6 + Math.random() * 9);
+        const seed = Math.random(), glass = !inTS && h > 8 && Math.random() < 0.42;
         if (h > 7 && !glass) {
           const tiers = 2 + ((Math.random() * 3) | 0); let y = 0, tw = w, td = d, rem = h;
           for (let i = 0; i < tiers; i++) {
@@ -60,6 +63,8 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   }
 
   // ---------- buildings ----------
+  parts.push({ x: 0, z: -57, w: 1.5, d: 1.6, y: 0, h: 15, seed: 0.9995, type: 0, crown: true });
+  parts.push({ x: 0, z: -57, w: 0.1, d: 0.1, y: 15, h: 3, seed: 0.9995, type: 2, crown: false });
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
   const bMat = new THREE.ShaderMaterial({
     uniforms: { ...common, ...adU },
@@ -89,7 +94,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         }
         bool glass = type > .5;
         float across = abs(N.x) > .5 ? vW.z : vW.x;
-        vec2 cs = (glass ? vec2(.2, .3) : vec2(.24, .33)) * (.82 + .4 * fract(seed * 5.31));
+        vec2 cs = (glass ? vec2(.13, .19) : vec2(.15, .21)) * (.85 + .3 * fract(seed * 5.31));
         vec2 cell = vec2(across / cs.x, vW.y / cs.y), id = floor(cell), f = fract(cell);
         float win = glass ? step(.06, f.x) * step(.14, f.y) * step(f.y, .9)
                           : step(.24, f.x) * step(f.x, .76) * step(.26, f.y) * step(f.y, .74);
@@ -161,24 +166,56 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         }
         // Times Square: the avenue walls between z -48 and -12 are wrapped in giant animated screens
         float fogMul = 1.;
-        float tsZone = step(-48., vW.z) * step(vW.z, -12.) * step(abs(vW.x), 4.6) * step(N.x * sign(vW.x), -.5) * step(.45, vW.y) * step(vW.y, 7.5) * (roof ? 0. : 1.);
+        float facesAve = step(.5, -N.x * sign(vW.x)) * step(abs(vW.x), 4.8) + step(.5, N.z) * step(abs(vW.x), 6.);
+        bool ots = seed > .999;   // One Times Square: screens on every face
+        float tsZone = ots ? (roof ? 0. : 1.) : step(-62., vW.z) * step(vW.z, -8.) * min(facesAve, 1.) * (roof ? 0. : 1.) * step(.35, hash(vec2(seed * 41.3, N.x * 5. + N.z * 9.)));
         if (tsZone > .5) {
-          vec2 pc = vec2(vW.z / 2.4, (vW.y - .45) / 1.35), pid = floor(pc), pf = fract(pc);
-          float hs = hash(pid + floor(vW.x));
-          float gap = step(.03, pf.x) * step(pf.x, .97) * step(.04, pf.y) * step(pf.y, .96);
-          float per = 7. + hs * 5., tt = uTime / per + hs * 10., f = fract(tt);
-          float a0 = mod(floor(tt) + floor(hs * 37.), uNL), a1 = mod(a0 + 1., uNL);
-          vec2 uv = vec2(vW.x < 0. ? 1. - pf.x : pf.x, pf.y);
-          vec2 zuv = .5 + (uv - .5) * (1. - .035 * f);
-          vec3 sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f));
-          c = mix(vec3(.008), sc * ledGrid(uv, vec2(160., 90.), vDist) * (.78 + .2 * hs), gap);
-          fogMul = .45;
+          float faceW = abs(N.x) > .5 ? vSize.z : vSize.x;
+          float fseed = hash(vec2(seed * 91.7, N.x * 3. + N.z * 7.));
+          float base = top - vSize.y, y0 = max(.55, base + .12);
+          float lx = vUv.x * faceW, ly = vW.y;
+          float yy = y0, isP = 0., col = 0., rowI = 0.; bool hit = false; vec2 pf = vec2(0.);
+          float cH = faceW * .5625, cTop = top - .3, hasCrown = ots ? 0. : step(5.5, vSize.y) * step(.25, fseed);
+          if (hasCrown > .5 && ly > cTop - cH && ly < cTop) { hit = true; pf = vec2(vUv.x, (ly - (cTop - cH)) / cH); col = 9.; rowI = 9.; }
+          float y1 = hasCrown > .5 ? cTop - cH - .5 : top - .22;
+          float maxRows = ots ? 6. : 2. + floor(fseed * 3.), gapM = ots ? .12 : 1.;
+          for (int r = 0; r < 6; r++) {
+            if (hit || float(r) >= maxRows) break;
+            float rk = hash(vec2(float(r), fseed * 13.));
+            float pr = ots ? 0. : step(.62, rk);
+            float n = pr > .5 ? max(1., floor(faceW / .95)) : (ots ? 1. : max(1., floor(faceW / (1.6 + rk * 1.2))));
+            float pw = faceW / n, ph = pr > .5 ? pw * 1.7778 : pw * .5625;
+            if (yy + ph > y1) break;
+            if (ly >= yy && ly < yy + ph) { hit = true; pf = vec2(fract(lx / pw), (ly - yy) / ph); col = floor(lx / pw); isP = pr; rowI = float(r); }
+            yy += ph + (.45 + rk * .9) * gapM;
+          }
+          if (hit) {
+            float hs = hash(vec2(col, rowI) + fseed * 17.3);
+            float bez = step(.02, pf.x) * step(pf.x, .98) * step(.03, pf.y) * step(pf.y, .97);
+            // coordinated rotation per facade: neighbours are always offset by distinct steps, so no repeats
+            float per = 8. + fseed * 5., tt = uTime / per + fseed * 10. + rowI * .13 + col * .07, f = fract(tt);
+            float slot = rowI * 5. + col * 3. + floor(fseed * 97.);
+            vec2 uv = (pf - .5) / vec2(.96, .94) + .5, zuv = .5 + (uv - .5) * (1. - .035 * f);
+            vec3 sc;
+            if (isP > .5) { float a0 = mod(floor(tt) + slot, uNP), a1 = mod(a0 + 1., uNP); sc = mix(adPort(a0, zuv), adPort(a1, uv), smoothstep(.94, 1., f)) * ledGrid(uv, vec2(90., 160.), vDist); }
+            else { float a0 = mod(floor(tt) + slot, uNL), a1 = mod(a0 + 1., uNL); sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f)) * ledGrid(uv, vec2(160., 90.), vDist); }
+            float frame = (1. - bez) * step(.6, hs);                    // thin LED frame trim on some screens
+            c = mix(vec3(.006), sc * (.8 + .2 * hs), bez) + pal(hs * 2.) * frame * .35;
+            fogMul = .45;
+          }
         }
         // Times Square style LED news tickers wrapped around a few Midtown towers
-        if (!glass && !roof && seed > .3 && seed < .42 && vW.z < -12. && vW.z > -48. && vW.y > 3.05 && vW.y < 3.45) {
+        if (!glass && !roof && seed > .3 && seed < .4 && vW.z < -8. && vW.z > -62. && vW.y > 3.05 && vW.y < 3.45) {
           float dirs = (N.x + N.z) > 0. ? 1. : -1.;
           float u = fract((across * dirs + uTime * 1.3) / 25.6), gy = (vW.y - 3.05) / .4;
           c = texture2D(uTick, vec2(u, gy)).rgb * 1.15 + vec3(.01);
+        }
+        if (!roof && type < 1.5 && vW.y > .06 && vW.y < .46) {
+          float sid = floor(across / .5), sfx = fract(across / .5), sfy = (vW.y - .06) / .4;
+          float shop = step(.06, sfx) * step(sfx, .94) * step(.1, sfy) * step(sfy, .92);
+          float on = step(.35, hash(vec2(sid, seed * 5.)));
+          vec3 sc2 = mix(vec3(1., .78, .5), vec3(.9, .95, 1.), step(.75, hash(vec2(sid, 3.1)))) * (.5 + .4 * hash(vec2(sid, 7.)));
+          c = mix(c, sc2 * (tsZone > .5 ? 1.2 : .7), shop * on);
         }
         if (roof) c = alb * .03 + (crown > .5 ? pal(seed * 3.7) * .05 : vec3(0.));
         gl_FragColor = vec4(applyFog(c, vDist * fogMul, vW.y), 1.);
@@ -205,7 +242,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
       ${fogGLSL}
       void main(){
         float ax = mod(vW.x, uAve), dAve = min(ax, uAve - ax);
-        float sz = mod(vW.z, uSt), dSt = min(sz, uSt - sz);
+        float sz = mod(vW.z - (${zMin.toFixed(1)}), uSt), dSt = min(sz, uSt - sz);
         float onAve = step(dAve, ${(AVE_W / 2).toFixed(3)}), onSt = step(dSt, ${(ST_W / 2).toFixed(3)});
         float road = max(onAve, onSt);
         vec3 c = mix(vec3(.03, .028, .03), vec3(.012, .012, .015), road);
@@ -215,8 +252,14 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         c += vec3(1., .55, .22) * pool * .085;
         // wet-street sheen picking up traffic colour
         c += vec3(.9, .2, .15) * onAve * smoothstep(.9, .2, dAve) * .02 + vec3(.8, .8, .7) * onAve * .012;
+        // sidewalks along the avenues, with a curb line
+        float walk = onAve * step(.64, dAve);
+        c = mix(c, vec3(.034, .032, .034) + vec3(.02) * smoothstep(.02, 0., abs(dAve - .64)), walk);
+        float bow = step(-62., vW.z) * step(vW.z, -8.) * step(.95, abs(vW.x)) * (1. - step(2., abs(vW.x)));
+        vec2 tl = abs(fract(vW.xz * 2.5) - .5);
+        c = mix(c, vec3(.045, .042, .045) + vec3(.015) * step(.46, max(tl.x, tl.y)), bow);
         // colour spill from the Times Square screens onto the street
-        float ts = smoothstep(-56., -42., vW.z) * smoothstep(-4., -18., vW.z) * smoothstep(6., 1., abs(vW.x));
+        float ts = smoothstep(-58., -44., vW.z) * smoothstep(-2., -16., vW.z) * smoothstep(5.5, 1., abs(vW.x));
         c += mix(vec3(1., .3, .75), vec3(.3, .75, 1.), .5 + .5 * sin(uTime * .7 + vW.z * .3)) * ts * (.12 + .04 * sin(uTime * 2. + vW.z));
         gl_FragColor = vec4(applyFog(c, vDist, 0.), 1.);
       }`,
@@ -301,8 +344,8 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   const pos = [], aT = [], aLane = [];
   for (let i = 0; i < CARS; i++) {
     const onAve = Math.random() < 0.78, dir = Math.random() < 0.5 ? 1 : -1;
-    const fixed = onAve ? Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE - dir * (0.25 + Math.random() * 0.5)
-                        : Math.round((zMin + Math.random() * (zMax - zMin)) / STREET) * STREET + dir * (0.08 + Math.random() * 0.14);
+    const fixed = onAve ? Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE - dir * (0.2 + Math.random() * 0.35)
+                        : (zMin + Math.round(Math.random() * (zMax - zMin) / STREET) * STREET) + dir * (0.08 + Math.random() * 0.14);
     const speed = (onAve ? 5 : 3) + Math.random() * 4, off = Math.random() * 600;
     for (let e = 0; e < 2; e++) { pos.push(0, 0, off); aT.push(e); aLane.push(onAve ? 1 : 0, fixed, 0.14, dir * speed); }
   }
@@ -311,7 +354,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
     const alongZ = Math.random() < 0.72, dir = Math.random() < 0.5 ? 1 : -1;
     const y = alongZ ? levels[(Math.random() * 4) | 0] : (Math.random() < 0.5 ? 13 : 17.5);
     const fixed = alongZ ? Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE - dir * 0.35
-                         : Math.round((zMin + Math.random() * (zMax - zMin)) / STREET) * STREET;
+                         : (zMin + Math.round(Math.random() * (zMax - zMin) / STREET) * STREET);
     const speed = 9 + Math.random() * 10, off = Math.random() * 600;
     for (let e = 0; e < 2; e++) { pos.push(0, 0, off); aT.push(2 + e); aLane.push(alongZ ? 1 : 0, fixed, y, dir * speed); }
   }
@@ -330,6 +373,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         float air = step(1.5, aT), head = aT - 2. * air;
         float along = s - (1. - head) * (.35 + abs(aLane.w) * .05) * (1. + air * 1.5) * sign(aLane.w);
         vec3 p = aLane.x > .5 ? vec3(aLane.y, aLane.z, uZ0 + along) : vec3(-uX * .5 + along, aLane.z, aLane.y);
+        if (aLane.x > .5 && abs(aLane.y) < 1.5) p.x += sign(aLane.y) * 1.15 * smoothstep(3., 1., abs(p.z + 57.));
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
         vA = head * clamp(1. - (-mv.z) / (90. + air * 70.), 0., 1.);
@@ -415,8 +459,8 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   const cLane = new Float32Array(NCAR * 4), cMisc = new Float32Array(NCAR * 2);
   for (let i = 0; i < NCAR; i++) {
     const onAve = Math.random() < 0.8, dir = Math.random() < 0.5 ? 1 : -1;
-    const fixed = onAve ? Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE - dir * (0.3 + Math.random() * 0.45)
-                        : Math.round((zMin + Math.random() * (zMax - zMin)) / STREET) * STREET + dir * (0.1 + Math.random() * 0.12);
+    const fixed = onAve ? Math.round((Math.random() * 2 - 1) * xSpan / AVE) * AVE - dir * (0.2 + Math.random() * 0.35)
+                        : (zMin + Math.round(Math.random() * (zMax - zMin) / STREET) * STREET) + dir * (0.1 + Math.random() * 0.12);
     cLane.set([onAve ? 1 : 0, fixed, (onAve ? 3.5 : 2.2) + Math.random() * 3, dir], i * 4);
     cMisc.set([Math.random() * 600, Math.random() < 0.55 ? 1 : 0], i * 2);
   }
@@ -433,6 +477,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         vec3 lp = position, n = normal, base;
         if (aLane.x > .5) { base = vec3(aLane.y, 0., uZ0 + s); if (aLane.w < 0.) { lp.z = -lp.z; n.z = -n.z; } }
         else { base = vec3(-uX * .5 + s, 0., aLane.y); lp = vec3(lp.z * sign(aLane.w), lp.y, lp.x); n = vec3(n.z * sign(aLane.w), n.y, n.x); }
+        if (aLane.x > .5 && abs(aLane.y) < 1.5) base.x += sign(aLane.y) * 1.15 * smoothstep(3., 1., abs(base.z + 57.));
         vLocal = position; vN = n; vTaxi = aMisc.y;
         vec4 mv = viewMatrix * vec4(base + lp, 1.); vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
@@ -451,6 +496,35 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   });
   const cars = new THREE.InstancedMesh(carGeo, carMat, NCAR);
   cars.frustumCulled = false; scene.add(cars);
+
+  // ---------- crowds on the Times Square sidewalks ----------
+  const NPPL = mobile ? 420 : 1100;
+  const pplGeo = new THREE.BoxGeometry(0.045, 0.16, 0.045); pplGeo.translate(0, 0.08, 0);
+  const pplA = new Float32Array(NPPL * 4);
+  for (let i = 0; i < NPPL; i++) { const side = Math.random() < 0.5 ? -1 : 1; pplA.set([side * (1.0 + Math.random() * 0.95), Math.random() * 44, (Math.random() < 0.5 ? -1 : 1) * (0.12 + Math.random() * 0.22), Math.random()], i * 4); }
+  pplGeo.setAttribute('aP', new THREE.InstancedBufferAttribute(pplA, 4));
+  const ppl = new THREE.InstancedMesh(pplGeo, new THREE.ShaderMaterial({
+    uniforms: common,
+    vertexShader: /* glsl */`attribute vec4 aP; uniform float uTime; varying vec3 vN; varying float vS; varying float vDist; varying float vH;
+      void main(){ vec3 p = position; p.y *= .85 + aP.w * .3; p.y += abs(sin(uTime * 7. + aP.w * 40.)) * .008;
+        vec3 wp = vec3(aP.x, 0., -52. + mod(aP.y + uTime * aP.z, 44.)) + p;
+        vN = normal; vS = aP.w; vH = position.y; vec4 mv = viewMatrix * vec4(wp, 1.); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */`varying vec3 vN; varying float vS; varying float vDist; varying float vH; ${fogGLSL} ${hashGLSL}
+      void main(){ vec3 c = vec3(.018, .017, .02) + pal(vS * 3.) * .22 * (.4 + .6 * abs(vN.x)) * smoothstep(.0, .16, vH) + vec3(1., .7, .45) * .05 * step(.5, vN.y);
+        gl_FragColor = vec4(applyFog(c, vDist, 0.), 1.); }`,
+  }), NPPL);
+  ppl.frustumCulled = false; scene.add(ppl);
+
+  // ---------- slow, cab-heavy traffic through Times Square ----------
+  const NCAB = mobile ? 70 : 150;
+  const cabGeo = carGeo.clone();
+  const cabLane = new Float32Array(NCAB * 4), cabMisc = new Float32Array(NCAB * 2);
+  for (let i = 0; i < NCAB; i++) { const dir = Math.random() < 0.5 ? 1 : -1; cabLane.set([1, -dir * (0.2 + Math.random() * 0.35), 0.8 + Math.random() * 1.6, dir], i * 4); cabMisc.set([Math.random() * 44, Math.random() < 0.8 ? 1 : 0], i * 2); }
+  cabGeo.setAttribute('aLane', new THREE.InstancedBufferAttribute(cabLane, 4));
+  cabGeo.setAttribute('aMisc', new THREE.InstancedBufferAttribute(cabMisc, 2));
+  const cabMat = carMat.clone(); cabMat.uniforms.uTime = uTime; cabMat.uniforms.uFog = common.uFog; cabMat.uniforms.uDen = common.uDen;
+  cabMat.uniforms.uL.value = 44; cabMat.uniforms.uZ0.value = -52;
+  const cabs = new THREE.InstancedMesh(cabGeo, cabMat, NCAB); cabs.frustumCulled = false; scene.add(cabs);
 
   // ---------- steam rising from street vents ----------
   const VENTS = mobile ? 16 : 42, PER = 26, vPos = [], vR = [];
@@ -484,7 +558,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   const emergency = new THREE.Points(emGeo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...common, uL: { value: zMax - zMin }, uZ0: { value: zMin } },
     vertexShader: /* glsl */`attribute vec2 aE; uniform float uTime, uL, uZ0; varying vec3 vC; varying float vA;
-      void main(){ vec3 p = position; p.z = uZ0 + mod(position.z + uTime * aE.x, uL);
+      void main(){ vec3 p = position; p.z = uZ0 + mod(position.z + uTime * aE.x, uL); if (abs(p.x) < 1.5) p.x += sign(p.x) * 1.15 * smoothstep(3., 1., abs(p.z + 57.));
         vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
         float ph = step(0., sin(uTime * 18. + aE.y * 3.14159)) * step(0., sin(uTime * 4.));
         vC = aE.y > .5 ? vec3(.2, .4, 1.) : vec3(1., .1, .1); vA = (.25 + ph) * clamp(1. - (-mv.z) / 120., 0., 1.);
@@ -525,30 +599,14 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   });
 
   // ---------- Times Square: stacked screens at every corner, facing the oncoming camera ----------
+  // blade signs bolted to the front-line Times Square buildings, projecting over the paving toward the camera
   const tsList = [];
-  for (let z = Math.round(-12 / STREET) * STREET; z >= -48; z -= STREET) {
-    [-1, 1].forEach((side) => {
-      let y = 1.2 + Math.random() * 0.4;
-      const n = 1 + ((Math.random() * 3) | 0);
-      for (let k = 0; k < n && y < 12; k++) {
-        const portrait = Math.random() < 0.3;
-        const h = portrait ? 1.7 + Math.random() * 1.1 : 0.85 + Math.random() * 0.7, w = portrait ? h * 0.5625 : h * 1.7778;
-        tsList.push({ x: side * (1.08 + w / 2 + Math.random() * 0.25), y: y + h / 2, z: z + (Math.random() - 0.5) * 0.3, w, h, portrait });
-        y += h + 0.18 + Math.random() * 0.5;
-      }
-    });
-  }
-  const GANTRY = [{ x: 0, y: 10.8, z: -26, w: 7.2, h: 4.05 }, { x: 0, y: 11.6, z: -49.4, w: 6.4, h: 3.6 }];
-  GANTRY.forEach((g) => tsList.push({ ...g, portrait: false }));
-  const steel = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x07080c }), GANTRY.length * 4);
-  let si = 0;
-  GANTRY.forEach((g) => {
-    const top = g.y + g.h / 2 + 0.25, bx = g.w / 2 + 0.35;
-    [[-bx, top / 2, 0.22, top], [bx, top / 2, 0.22, top]].forEach(([x, y, w, h]) => { mtx.makeScale(w, h, 0.22); mtx.setPosition(x, y, g.z - 0.15); steel.setMatrixAt(si++, mtx); });
-    mtx.makeScale(g.w + 0.95, 0.24, 0.24); mtx.setPosition(0, top, g.z - 0.15); steel.setMatrixAt(si++, mtx);
-    mtx.makeScale(g.w + 0.5, g.h + 0.3, 0.12); mtx.setPosition(0, g.y, g.z - 0.1); steel.setMatrixAt(si++, mtx);
+  parts.forEach((b) => {
+    if (b.type !== 0 || b.y !== 0 || b.z > -8 || b.z < -62 || Math.abs(b.x) > 7 || b.seed > 0.999) return;
+    const inner = Math.abs(b.x) - b.w / 2; if (inner > 2.4 || Math.random() < 0.45) return;
+    const side = Math.sign(b.x), w = 0.46 + Math.random() * 0.14, h = w * 1.7778;
+    tsList.push({ x: side * (inner - w / 2 - 0.03), y: 1.3 + Math.random() * Math.max(0.5, Math.min(5, b.h - 2.5)), z: b.z + (Math.random() - 0.5) * Math.max(0, b.d - 0.7), w, h, portrait: true });
   });
-  steel.frustumCulled = false; scene.add(steel);
   const tsGeo = new THREE.PlaneGeometry(1, 1);
   const tsSeed = new Float32Array(tsList.length), tsKind = new Float32Array(tsList.length);
   const tsMat = new THREE.ShaderMaterial({
@@ -561,10 +619,11 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
       ${hashGLSL}
       ${adGLSL}
       void main(){
-        if (!gl_FrontFacing) { gl_FragColor = vec4(applyFog(vec3(.012, .012, .016), vDist, vY), 1.); return; }
-        float hs = vSeed, per = 6. + hs * 6., tt = uTime / per + hs * 10., f = fract(tt);
-        float bez = step(.018, vUv.x) * step(vUv.x, .982) * step(.03, vUv.y) * step(vUv.y, .97);
-        vec2 uv = (vUv - .5) / vec2(.964, .94) + .5, zuv = .5 + (uv - .5) * (1. - .04 * f);
+        float back = gl_FrontFacing ? 0. : 1.;
+        float hs = fract(vSeed + back * .37), per = 6. + hs * 6., tt = uTime / per + hs * 10., f = fract(tt);
+        vec2 suv = vec2(back > .5 ? 1. - vUv.x : vUv.x, vUv.y);
+        float bez = step(.04, suv.x) * step(suv.x, .96) * step(.025, suv.y) * step(suv.y, .975);
+        vec2 uv = (suv - .5) / vec2(.92, .95) + .5, zuv = .5 + (uv - .5) * (1. - .04 * f);
         vec3 sc;
         if (vKind > .5) { float a0 = mod(floor(tt) + floor(hs * 23.), uNP), a1 = mod(a0 + 1., uNP); sc = mix(adPort(a0, zuv), adPort(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(90., 160.), vDist); }
         else { float a0 = mod(floor(tt) + floor(hs * 37.), uNL), a1 = mod(a0 + 1., uNL); sc = mix(adLand(a0, zuv), adLand(a1, uv), smoothstep(.94, 1., f)); sc *= ledGrid(uv, vec2(160., 90.), vDist); }

@@ -202,7 +202,7 @@ const grade = new ShaderPass({
     uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
-      vec2 d = vUv - .5; float r2 = dot(d, d); vec2 off = d * r2 * .014;
+      vec2 d = vUv - .5; float r2 = dot(d, d); vec2 off = d * r2 * .003;
       vec3 c = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
       float l = dot(c, vec3(.2126, .7152, .0722));
       c = mix(c, c * vec3(.9, 1.02, 1.1), smoothstep(.25, 0., l));
@@ -247,7 +247,7 @@ function adapt(dt) {
   if (Math.abs(next - PR) > 1e-3) { PR = next; renderer.setPixelRatio(PR); composer.setPixelRatio(PR); mat.uniforms.uPR.value = PR; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
 }
 const clock = new THREE.Clock();
-const cam = { x: 0, y: 32, z: 34, pitch: -0.5, yaw: 0 };
+const cam = { x: 0, y: 32, z: 34, pitch: -0.5, yaw: 0, roll: 0 };
 let vis = 1;
 let morph = 0, gx = 0, dim = 1, sc = 1, rx = 0, ry = 0, spin = 0, frames = 0, acc = 0;
 function tick() {
@@ -270,14 +270,17 @@ function tick() {
   // camera flight follows per-section keyframes written by main.js (CORE.cz / CORE.cy)
   const tz = S.cz ?? 34, ty = S.cy ?? 32;
   const kc = 1 - Math.exp(-dt * 2.2);
-  cam.x += (Math.sin(tz * 0.03) * 0.3 - cam.x) * kc;
+  const around = 1.45 * Math.max(0, Math.min(1, (5 - Math.abs(tz + 57)) / 3.5));   // pass beside One Times Square
+  cam.x += ((S.cx ? S.cx : Math.sin(tz * 0.03) * 0.3) + around - cam.x) * kc;
   cam.y += (ty - cam.y) * kc;
   cam.z += (tz - cam.z) * kc;
   const hN = Math.min(1, Math.max(0, (cam.y - 4.4) / 27.6));
-  cam.yaw += ((S.yaw || 0) - cam.yaw) * (1 - Math.exp(-dt * 1.6));
-  cam.pitch += (-0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) - cam.pitch) * kc;
+  const ky = 1 - Math.exp(-dt * 1.6);
+  cam.yaw += ((S.yaw || 0) - cam.yaw) * ky;
+  cam.roll += ((S.roll || 0) - cam.roll) * ky;
+  cam.pitch += ((S.lift || 0) - 0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) - cam.pitch) * kc;
   camera.position.set(cam.x, cam.y, cam.z);
-  camera.rotation.set(cam.pitch - S.my * 0.04, cam.yaw - S.mx * 0.08, -Math.cos(cam.z * 0.06) * 0.03);
+  camera.rotation.set(cam.pitch - S.my * 0.04, cam.yaw - S.mx * 0.08, cam.roll - Math.cos(cam.z * 0.06) * 0.03);
   city.update(reduced ? 0 : t, camera.position);
   group.position.x = gx; group.rotation.set(rx, spin + ry, 0); group.scale.setScalar(sc);
   orbit.position.x = gx; orbit.rotation.z = t * 0.05; orbit.scale.setScalar(sc);

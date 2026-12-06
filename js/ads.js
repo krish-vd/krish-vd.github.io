@@ -120,5 +120,5 @@ export function makeAds(THREE, renderer) {
   draw();
   if (document.fonts) Promise.all([document.fonts.load(`800 64px Geist`), document.fonts.load(`500 13px "Geist Mono"`)]).then(draw).catch(() => {});
 
-  return { land: L, port: P, ticker: T, NL: LC * LR, NP: PORT.length, LC, LR, PCOLS };
+  return { land: L, port: P, ticker: T, NL: LAND.length, NP: PORT.length, LC, LR, PCOLS };
 }

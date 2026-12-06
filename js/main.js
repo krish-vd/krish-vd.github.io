@@ -110,8 +110,18 @@
     const d = camSecs[i].dataset, nd = (camSecs[i + 1] || camSecs[i]).dataset;
     const [z0, z1] = d.cam.split(',').map(Number), [y0, y1] = (d.cy || '5,5').split(',').map(Number);
     CORE.cz = z0 + (z1 - z0) * p; CORE.cy = y0 + (y1 - y0) * sstep(0, 0.45, p);
-    // inside Times Square the camera pans to take in each side's screens
-    CORE.yaw = camSecs[i].id === 'times-square' ? Math.sin(p * Math.PI * 3) * 0.26 * sstep(0.42, 0.52, p) * (1 - sstep(0.9, 1, p)) : 0;
+    // inside Times Square: a camera operator's pass — look to one side, hold, sweep across,
+    // truck toward the screens, ease forward while looking, bank slightly into each pan
+    if (camSecs[i].id === 'times-square') {
+      const env = sstep(0.42, 0.52, p) * (1 - sstep(0.9, 1, p));
+      const sn = Math.sin(p * Math.PI * 3), shaped = Math.sign(sn) * Math.pow(Math.abs(sn), 0.55);
+      CORE.yaw = shaped * 0.42 * env;
+      CORE.cx = -shaped * 0.5 * env;
+      CORE.cz = z0 + (z1 - z0) * (p - Math.sin(p * Math.PI * 6) / (Math.PI * 6) * 0.6 * env);
+      CORE.cy += Math.sin(p * Math.PI * 4) * 0.12 * env;
+      CORE.roll = -CORE.yaw * 0.12;
+      CORE.lift = 0.045 * Math.abs(shaped) * env;
+    } else { CORE.yaw = 0; CORE.cx = 0; CORE.roll = 0; CORE.lift = 0; }
     const k = sstep(0.86, 1, p);
     CORE.sc = +d.sc + (+nd.sc - +d.sc) * k; CORE.vis = +d.vis + (+nd.vis - +d.vis) * k;
     document.documentElement.style.setProperty('--sc', CORE.sc.toFixed(3));
