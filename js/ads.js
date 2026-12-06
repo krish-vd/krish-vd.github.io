@@ -19,7 +19,7 @@ export function makeAds(THREE, renderer) {
     { tag: 'SWIMLANE TURBINE', title: 'AI SOC', sub: 'Agentic AI meets deterministic security automation', foot: 'Investigate · route · respond — explainable and auditable', a: '#05121e', b: '#0e4d74', acc: '#7df1ff', deco: 'shield' },
     { tag: 'OPEN TO AI · SOFTWARE · QUANT ROLES', title: "LET'S BUILD", sub: 'something real.', foot: 'kvdesai2002@gmail.com · github.com/krish-vd', a: '#120818', b: '#7a1e6a', acc: '#ffc0f0', deco: 'rings' },
     { tag: 'AGENTS · MCP · CLAUDE CODE', title: 'AGENTIC SYSTEMS', sub: 'Multi-step reasoning, tool use, real outcomes', foot: 'Claude API · Claude Code · Model Context Protocol', a: '#06101f', b: '#3b2fa8', acc: '#b9b0ff', deco: 'graph' },
-    { tag: 'BUILT IN AHMEDABAD · SHIPPED WORLDWIDE', title: 'FIRST PRINCIPLES', sub: 'Real, working code over theory alone', foot: 'krish-vd.github.io', a: '#0d0d0d', b: '#3a3a3a', acc: '#ffffff', deco: 'grid' },
+    { tag: 'BUILT IN INDIA · SHIPPED WORLDWIDE', title: 'FIRST PRINCIPLES', sub: 'Real, working code over theory alone', foot: 'krish-vd.github.io', a: '#0d0d0d', b: '#3a3a3a', acc: '#ffffff', deco: 'grid' },
   ];
   const PORT = [
     { tag: 'FLAGSHIP', big: '50', title: 'CLAUDE QUANT SKILLS', sub: 'India + US markets', a: '#031a2e', b: '#0b6ea8', acc: '#7df1ff' },
