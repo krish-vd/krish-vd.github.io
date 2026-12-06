@@ -38,6 +38,10 @@
   const scrEl = $('#scr'); let pi = 0;
   setInterval(() => { pi = (pi + 1) % phrases.length; if (scrEl) scramble(scrEl, phrases[pi], 900); }, 3200);
 
+  /* ---------- scroll cue fades away once the visitor starts scrolling ---------- */
+  const cue = $('#scroll-cue');
+  if (cue) addEventListener('scroll', () => { cue.style.opacity = Math.max(0, 1 - scrollY / (innerHeight * 0.22)).toFixed(3); }, { passive: true });
+
   /* ---------- mobile menu ---------- */
   const burger = $('#burger'), mmenu = $('#mmenu');
   burger?.addEventListener('click', () => { const o = mmenu.classList.toggle('open'); burger.textContent = o ? 'Close' : 'Menu'; });

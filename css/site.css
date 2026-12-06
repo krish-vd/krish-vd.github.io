@@ -558,3 +558,25 @@ body{letter-spacing:-.005em}
 #boot-cv{position:absolute;left:0;right:0;bottom:0;width:100%;height:52vh;pointer-events:none;z-index:0}
 .boot-top,.boot-log,.boot-bot{position:relative;z-index:1}
 .boot-num{text-shadow:0 4px 30px rgba(0,0,0,.85)}
+
+/* scroll cue on the opening screen */
+.hero{padding-bottom:5.4rem}
+.scroll-cue{position:absolute;left:50%;bottom:clamp(.7rem,2.2vh,1.3rem);transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:.55rem;pointer-events:none;transition:opacity .25s linear}
+.scroll-cue span,.scroll-cue i{opacity:0;animation:cueIn 1s ease 2.6s forwards}
+.scroll-cue span{font-family:var(--mono);font-size:.56rem;letter-spacing:.32em;text-transform:uppercase;color:var(--mu);text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.scroll-cue i{position:relative;display:block;width:1px;height:34px;overflow:hidden;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,0))}
+.scroll-cue i::after{content:'';position:absolute;left:-1px;top:-12px;width:3px;height:12px;border-radius:2px;background:var(--acc);box-shadow:0 0 8px var(--acc);animation:cueDrop 1.8s cubic-bezier(.6,0,.2,1) infinite}
+@keyframes cueDrop{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+@keyframes cueIn{to{opacity:1}}
+@media (max-width:900px){ .hero{padding-bottom:4.8rem} }
+
+/* scroll cue: larger and clearer on every screen */
+.scroll-cue{gap:.7rem}
+.scroll-cue span{font-size:clamp(.74rem,1vw,.86rem);letter-spacing:.3em;color:var(--tx);font-weight:500;text-shadow:0 0 18px rgba(125,241,255,.45),0 2px 12px rgba(0,0,0,.9)}
+.scroll-cue span{animation:cueIn 1s ease 2.6s forwards,cueBob 2.2s ease-in-out 3.6s infinite}
+.scroll-cue i{width:2px;height:46px;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0))}
+.scroll-cue i::after{left:-2px;width:6px;height:14px;border-radius:3px;box-shadow:0 0 12px var(--acc),0 0 4px #fff;animation-name:cueDrop2}
+@keyframes cueDrop2{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(60px);opacity:0}}
+@keyframes cueBob{50%{transform:translateY(-3px)}}
+.hero{padding-bottom:6.4rem}
+@media (max-width:900px){ .hero{padding-bottom:5.8rem} .scroll-cue span{letter-spacing:.26em} }
