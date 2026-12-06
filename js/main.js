@@ -373,7 +373,12 @@
   const bc = $('#boot-cv');
   if (bc) {
     const ctx = bc.getContext('2d'); let W = 0, H = 0;
-    const fitB = () => { const d = Math.min(devicePixelRatio || 1, 2); W = bc.clientWidth; H = bc.clientHeight; bc.width = W * d; bc.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+    const logEl = $('#boot-log');
+    const fitB = () => {
+      // keep the skyline (and its scan line) entirely below the last log line, on every screen size
+      const below = logEl ? innerHeight - logEl.getBoundingClientRect().bottom - 18 : innerHeight * 0.52;
+      bc.style.height = Math.max(120, Math.min(innerHeight * 0.52, below)) + 'px';
+      const d = Math.min(devicePixelRatio || 1, 2); W = bc.clientWidth; H = bc.clientHeight; bc.width = W * d; bc.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
     fitB(); addEventListener('resize', fitB);
     const B = []; for (let x = -10; x < 3000;) { const w = 18 + Math.random() * 46; B.push({ x, w, h: 0.22 + Math.pow(Math.random(), 1.4) * 0.78, d: Math.random(), spire: Math.random() < 0.14, s: Math.random() * 1000 }); x += w + 2 + Math.random() * 7; }
     const ease = (u) => 1 - Math.pow(1 - u, 3);
