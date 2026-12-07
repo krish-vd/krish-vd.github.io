@@ -7,7 +7,7 @@ export function makeAds(THREE, renderer) {
 
   const LAND = [
     { tag: '★ FLAGSHIP · OPEN SOURCE', title: 'CLAUDE QUANT SKILLS', sub: '50 evidence-first Claude skills · India + US markets', foot: 'github.com/krish-vd/claude-quant-skills', a: '#031a2e', b: '#0b6ea8', acc: '#7df1ff', deco: 'candles' },
-    { tag: 'NOW · SWIMLANE · REMOTE (US)', title: 'KRISH DESAI', sub: 'Sr. Security AI Engineer', foot: 'Agentic AI for Turbine, the AI SOC platform', a: '#0a0a12', b: '#2a1f5c', acc: '#c3b6ff', deco: 'rings' },
+    { tag: 'NOW · SWIMLANE · REMOTE (US)', title: 'KRISH DESAI', sub: 'Applied AI Engineer', foot: 'Agentic AI for Turbine, the AI SOC platform', a: '#0a0a12', b: '#2a1f5c', acc: '#c3b6ff', deco: 'rings' },
     { tag: 'PROJECT · SEMANTIC SEARCH', title: 'ASKMYREPO', sub: 'Ask any codebase. Every answer cites file:line.', foot: 'tree-sitter · pgvector · Ollama · zero API calls', a: '#06210f', b: '#0f7a4a', acc: '#7dffb8', deco: 'tree' },
     { tag: 'PROJECT · MULTI-AGENT', title: 'REDTEAMCRUCIBLE', sub: 'Attack. Defend. Judge. Harden.', foot: 'Native Claude Code subagents · no API key', a: '#2a0606', b: '#a3122b', acc: '#ffb3b3', deco: 'diamond' },
     { tag: 'RESEARCH · DEEP LEARNING', title: 'PRIMUS-ATTENTION', sub: 'A transformer built from first principles', foot: 'Attention · LayerNorm · BPE — all from scratch in PyTorch', a: '#140a2e', b: '#5b3fd1', acc: '#d9d0ff', deco: 'grid' },
@@ -23,14 +23,14 @@ export function makeAds(THREE, renderer) {
   ];
   const PORT = [
     { tag: 'FLAGSHIP', big: '50', title: 'CLAUDE QUANT SKILLS', sub: 'India + US markets', a: '#031a2e', b: '#0b6ea8', acc: '#7df1ff' },
-    { tag: 'SR. SECURITY AI ENGINEER', big: 'KD', title: 'KRISH DESAI', sub: 'Swimlane · Turbine AI SOC', a: '#0a0a12', b: '#3a2a7c', acc: '#c3b6ff' },
+    { tag: 'APPLIED AI ENGINEER', big: 'KD', title: 'KRISH DESAI', sub: 'Swimlane · Turbine AI SOC', a: '#0a0a12', b: '#3a2a7c', acc: '#c3b6ff' },
     { tag: 'RESEARCH', big: 'QKV', title: 'PRIMUS-ATTENTION', sub: 'Transformers from scratch', a: '#140a2e', b: '#5b3fd1', acc: '#d9d0ff' },
     { tag: 'ACCOLADES', big: '8', title: 'CERTIFICATIONS', sub: 'LBS · Microsoft · Stanford', a: '#1c1405', b: '#8a6a12', acc: '#ffe7a3' },
     { tag: 'MULTI-AGENT', big: '4', title: 'AGENTS, ONE VERDICT', sub: 'RedTeamCrucible', a: '#2a0606', b: '#a3122b', acc: '#ffb3b3' },
     { tag: 'QUANT', big: 'DCF', title: 'RDCF ENGINE', sub: 'Reverse-engineer the price', a: '#2b1a03', b: '#b8780e', acc: '#ffd394' },
   ];
   const TICKER = [
-    'KRISH DESAI JOINS SWIMLANE AS SR. SECURITY AI ENGINEER',
+    'KRISH DESAI JOINS SWIMLANE AS APPLIED AI ENGINEER',
     'CLAUDE QUANT SKILLS SHIPS 50 EVIDENCE-FIRST SKILLS FOR INDIAN AND US MARKETS',
     'ASKMYREPO: LOCAL-FIRST CODE SEARCH WITH FILE:LINE CITATIONS',
     'PRIMUS-ATTENTION BUILDS A TRANSFORMER FROM FIRST PRINCIPLES',
