@@ -34,7 +34,7 @@
   tickClock(); tickNY(); setInterval(() => { tickClock(); tickNY(); }, 1000);
 
   /* ---------- hero phrase cycler ---------- */
-  const phrases = ['50 Claude quant skills', 'agentic AI for an AI SOC', 'a local-first code search engine', 'a transformer from scratch', 'a multi-agent red-team debate', 'a reverse DCF analyst agent', 'a due-diligence research agent'];
+  const phrases = ['built 50 Claude quant skills', 'build agentic AI for the AI SOC', 'built a local-first code search engine', 'built a transformer from scratch', 'built a multi-agent red-team debate', 'built a reverse DCF analyst agent', 'built a due-diligence research agent'];
   const scrEl = $('#scr'); let pi = 0;
   setInterval(() => { pi = (pi + 1) % phrases.length; if (scrEl) scramble(scrEl, phrases[pi], 900); }, 3200);
 
