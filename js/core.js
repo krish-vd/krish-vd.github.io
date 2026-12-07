@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildCity } from './city.js';
+import { buildCity } from './city.js?v=20261207m';
 
 const S = (window.CORE = window.CORE || { target: 0, x: 0, dim: 1, s: 1, mx: 0, my: 0 });
 const canvas = document.getElementById('core');
@@ -32,7 +32,7 @@ renderer.toneMappingExposure = 1.25;
 const scene = new THREE.Scene();
 // portrait phones get a wider lens so the avenue and its screens stay in frame
 const lens = () => { const a = innerWidth / innerHeight; return a < 1 ? Math.min(62, 40 / Math.sqrt(a)) : 40; };
-const camera = new THREE.PerspectiveCamera(lens(), innerWidth / innerHeight, 0.1, 260);
+const camera = new THREE.PerspectiveCamera(lens(), innerWidth / innerHeight, 0.025, 260);
 camera.rotation.order = 'YXZ';
 camera.position.set(0, 32, 34);
 scene.add(camera);
@@ -278,7 +278,8 @@ function tick() {
   const ky = 1 - Math.exp(-dt * 1.6);
   cam.yaw += ((S.yaw || 0) - cam.yaw) * ky;
   cam.roll += ((S.roll || 0) - cam.roll) * ky;
-  cam.pitch += ((S.lift || 0) - 0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) - cam.pitch) * kc;
+  const onFoot = 1 - Math.min(1, Math.max(0, (cam.y - 0.2) / 1.6));
+  cam.pitch += ((S.lift || 0) - 0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) + 0.17 * onFoot - cam.pitch) * kc;
   camera.position.set(cam.x, cam.y, cam.z);
   camera.rotation.set(cam.pitch - S.my * 0.04, cam.yaw - S.mx * 0.08, cam.roll - Math.cos(cam.z * 0.06) * 0.03);
   city.update(reduced ? 0 : t, camera.position);

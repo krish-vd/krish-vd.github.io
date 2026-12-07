@@ -119,12 +119,13 @@
     if (camSecs[i].id === 'times-square') {
       const env = sstep(0.42, 0.52, p) * (1 - sstep(0.9, 1, p));
       const sn = Math.sin(p * Math.PI * 3), shaped = Math.sign(sn) * Math.pow(Math.abs(sn), 0.55);
-      CORE.yaw = shaped * 0.42 * env;
-      CORE.cx = -shaped * 0.5 * env;
-      CORE.cz = z0 + (z1 - z0) * (p - Math.sin(p * Math.PI * 6) / (Math.PI * 6) * 0.6 * env);
-      CORE.cy += Math.sin(p * Math.PI * 4) * 0.12 * env;
-      CORE.roll = -CORE.yaw * 0.12;
-      CORE.lift = 0.045 * Math.abs(shaped) * env;
+      // at eye level: turn your head to the screens on each side, look up, keep walking up the median
+      CORE.yaw = shaped * 0.5 * env;
+      CORE.cx = -shaped * 0.07 * env;
+      CORE.cz = z0 + (z1 - z0) * (p - Math.sin(p * Math.PI * 6) / (Math.PI * 6) * 0.45 * env);
+      CORE.cy += Math.abs(Math.sin(p * Math.PI * 90)) * 0.004 * env;          // footsteps
+      CORE.roll = -CORE.yaw * 0.04;
+      CORE.lift = 0.07 * Math.abs(shaped) * env;
     } else { CORE.yaw = 0; CORE.cx = 0; CORE.roll = 0; CORE.lift = 0; }
     const k = sstep(0.86, 1, p);
     CORE.sc = +d.sc + (+nd.sc - +d.sc) * k; CORE.vis = +d.vis + (+nd.vis - +d.vis) * k;

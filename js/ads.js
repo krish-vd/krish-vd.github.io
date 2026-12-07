@@ -106,7 +106,13 @@ export function makeAds(THREE, renderer) {
     const line = TICKER.join('   ◆   ') + '   ◆   ';
     let px = 40; tc.font = `700 ${px}px ${SANS}`;
     while (tc.measureText(line).width > tick.width - 20 && px > 14) { px -= 1; tc.font = `700 ${px}px ${SANS}`; }
-    tc.fillStyle = '#ffb347'; tc.textBaseline = 'middle'; tc.fillText(line, 10, 34);
+    tc.textBaseline = 'middle';
+    const cols = ['#ffb347', '#f4f7ff', '#7fe8ff', '#ffb347', '#ff6a5a', '#f4f7ff'];
+    let x = 10;
+    TICKER.forEach((h, i) => {
+      tc.fillStyle = cols[i % cols.length]; tc.fillText(h, x, 34); x += tc.measureText(h).width;
+      tc.fillStyle = '#ffcf4a'; tc.fillText('   ◆   ', x, 34); x += tc.measureText('   ◆   ').width;
+    });
     [L, P, T].forEach((t) => (t.needsUpdate = true));
   }
 
