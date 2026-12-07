@@ -1,4 +1,4 @@
-import { makeAds } from './ads.js?v=20261207m';
+import { makeAds } from './ads.js?v=20261207zd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Night-time Manhattan-style city: setback towers in stone and brick, glass skyscrapers with LED trims,
 // coloured floodlit crowns, Midtown billboards, sodium streets, traffic, rivers, suspension bridges,
@@ -47,7 +47,10 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         if (inTS && Math.abs(cx) - w / 2 < 2.0) { const nw = Math.abs(cx) + w / 2 - 2.0; if (nw < 0.5) continue; w = nw; cx = Math.sign(cx) * (2.0 + nw / 2); }
         let h = 0.9 + Math.random() * 2.6 + cluster(cz, cx) * Math.pow(Math.random(), 1.3);
         if (Math.random() < 0.025) h += 10 + Math.random() * 12;
-        if (inTS) h = Math.max(h, 6 + Math.random() * 9);
+        if (inTS) h = Math.max(h, 9 + Math.random() * 14);
+        // a ring of skyscrapers around Times Square, several rising past the roof terrace
+        const dTS = Math.hypot(cx, (cz + 57) * 0.7);
+        if (!inTS && dTS > 5 && dTS < 30 && Math.random() < 0.38) h = Math.max(h, 15 + Math.random() * 24);
         const seed = Math.random(), glass = !inTS && h > 8 && Math.random() < 0.42;
         if (h > 7 && !glass) {
           const tiers = 2 + ((Math.random() * 3) | 0); let y = 0, tw = w, td = d, rem = h;
@@ -65,8 +68,8 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   }
 
   // ---------- buildings ----------
-  parts.push({ x: 0, z: -57, w: 1.5, d: 1.6, y: 0, h: 15, seed: 0.9995, type: 0, crown: true });
-  parts.push({ x: 0, z: -57, w: 0.1, d: 0.1, y: 15, h: 3, seed: 0.9995, type: 2, crown: false });
+  parts.push({ x: 0, z: -57, w: 1.7, d: 2.2, y: 0, h: 30, seed: 0.9995, type: 0, crown: true });
+  parts.push({ x: 0.7, z: -57.95, w: 0.08, d: 0.08, y: 30, h: 3, seed: 0.9995, type: 2, crown: false });   // mast in the far corner, clear of the skylight
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
   const bMat = new THREE.ShaderMaterial({
     uniforms: { ...common, ...adU },
@@ -89,6 +92,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         float seed = vInfo.x, type = vInfo.y, crown = vInfo.z, top = vInfo.w;
         vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
         bool roof = N.y > .5;
+        if (seed > .999 && N.z > .5 && abs(vW.x) < .31 && vW.y < .5) discard;
         if (type > 1.5) {
           float blink = pow(.5 + .5 * sin(uTime * 2. + seed * 30.), 8.);
           vec3 c = vec3(.06, .06, .07) + vec3(1., .2, .2) * blink * step(top - .15, vW.y) * 3.;
@@ -170,17 +174,17 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         float fogMul = 1.;
         float facesAve = step(.5, -N.x * sign(vW.x)) * step(abs(vW.x), 4.8) + step(.5, N.z) * step(abs(vW.x), 6.);
         bool ots = seed > .999;   // One Times Square: screens on every face
-        float tsZone = ots ? (roof ? 0. : 1.) : step(-62., vW.z) * step(vW.z, -8.) * min(facesAve, 1.) * (roof ? 0. : 1.) * step(.35, hash(vec2(seed * 41.3, N.x * 5. + N.z * 9.)));
+        float tsZone = ots ? (roof ? 0. : 1.) : step(-62., vW.z) * step(vW.z, -8.) * min(facesAve, 1.) * (roof ? 0. : 1.) * step(mix(.4, .82, smoothstep(-36., -18., vW.z)), hash(vec2(seed * 41.3, N.x * 5. + N.z * 9.)));   // dense at the heart of the square, thinning to the south
         if (tsZone > .5) {
           float faceW = abs(N.x) > .5 ? vSize.z : vSize.x;
           float fseed = hash(vec2(seed * 91.7, N.x * 3. + N.z * 7.));
-          float base = top - vSize.y, y0 = max(.55, base + .12);
+          float base = top - vSize.y, y0 = ots ? .86 : max(.55, base + .12);
           float lx = vUv.x * faceW, ly = vW.y;
           float yy = y0, isP = 0., col = 0., rowI = 0.; bool hit = false; vec2 pf = vec2(0.);
-          float cH = faceW * .5625, cTop = top - .3, hasCrown = ots ? 0. : step(5.5, vSize.y) * step(.25, fseed);
+          float cH = faceW * .5625, cTop = top - .3, hasCrown = ots ? 0. : step(5.5, vSize.y) * step(.72, fseed);
           if (hasCrown > .5 && ly > cTop - cH && ly < cTop) { hit = true; pf = vec2(vUv.x, (ly - (cTop - cH)) / cH); col = 9.; rowI = 9.; }
           float y1 = hasCrown > .5 ? cTop - cH - .5 : top - .22;
-          float maxRows = ots ? 6. : 2. + floor(fseed * 3.), gapM = ots ? .12 : 1.;
+          float maxRows = ots ? 6. : 1. + floor(fseed * 3.), gapM = ots ? .12 : 1.;
           for (int r = 0; r < 6; r++) {
             if (hit || float(r) >= maxRows) break;
             float rk = hash(vec2(float(r), fseed * 13.));
@@ -543,7 +547,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   });
 
   // ---------- searchlight beams ----------
-  const tallest = parts.filter((b) => b.type !== 2).sort((a, b) => (b.y + b.h) - (a.y + a.h)).slice(0, 2);
+  const tallest = parts.filter((b) => b.type !== 2 && b.seed < 0.999).sort((a, b) => (b.y + b.h) - (a.y + a.h)).slice(0, 2);
   const beamGeo = new THREE.CylinderGeometry(3.4, 0.12, 80, 24, 1, true).translate(0, 40, 0);
   const beamCols = [[0.75, 0.88, 1], [0.35, 0.9, 1], [0.62, 0.52, 1], [1, 0.85, 0.6]];
   const beams = tallest.map((b, i) => {
@@ -961,9 +965,9 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   const tsList = [];
   parts.forEach((b) => {
     if (b.type !== 0 || b.y !== 0 || b.z > -8 || b.z < -62 || Math.abs(b.x) > 7 || b.seed > 0.999) return;
-    const inner = Math.abs(b.x) - b.w / 2; if (inner > 2.4 || Math.random() < 0.45) return;
+    const inner = Math.abs(b.x) - b.w / 2; if (inner > 2.4 || b.z > -24 || Math.random() < 0.72) return;   // a few, at the heart of the square
     const side = Math.sign(b.x), w = 0.46 + Math.random() * 0.14, h = w * 1.7778;
-    tsList.push({ x: side * (inner - w / 2 - 0.03), y: 1.3 + Math.random() * Math.max(0.5, Math.min(5, b.h - 2.5)), z: b.z + (Math.random() - 0.5) * Math.max(0, b.d - 0.7), w, h, portrait: true });
+    tsList.push({ x: side * (inner - w / 2 - 0.03), y: 1.15 + Math.random() * 1.4, z: b.z + (Math.random() - 0.5) * Math.max(0, b.d - 0.7), w, h, portrait: true });
   });
   const tsGeo = new THREE.PlaneGeometry(1, 1);
   const tsSeed = new Float32Array(tsList.length), tsKind = new Float32Array(tsList.length);
@@ -1033,7 +1037,105 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
   sky.renderOrder = -1;
   scene.add(sky);
 
+  // ---------- the portal you walk into at the end of Times Square (One Times Square, south face) ----------
+  // a tall door of dark glass-metal: an identity scan sweeps it, the seam ignites, the leaves part and
+  // dissolve into light, and a tunnel of light rushes toward you
+  const uEnter = { value: 0 };
+  const fz = -57 + 1.1, DW = 0.62, DH = 0.5, ASP = (DW / DH).toFixed(3);
+  const vsUv = /* glsl */`varying vec2 vUv; varying float vDist; varying vec3 vWp; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.); vWp = wp.xyz; vec4 mv = viewMatrix * wp; vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const tunnel = new THREE.Mesh(new THREE.PlaneGeometry(DW, DH), new THREE.ShaderMaterial({
+    uniforms: { ...common, uEnter }, vertexShader: vsUv,
+    fragmentShader: /* glsl */`uniform float uEnter, uTime; varying vec2 vUv;
+      void main(){
+        vec2 q = (vUv - vec2(.5, .42)) * vec2(${ASP}, 1.);
+        float d = max(abs(q.x) / ${ASP}, abs(q.y)) * 2.;
+        float z = 1. / max(d, .03);
+        float rings = smoothstep(.44, .5, abs(fract(z * .55 - uTime * (.35 + uEnter * 2.2)) - .5)) * smoothstep(.02, .3, d);
+        float rays = pow(abs(sin(atan(q.y, q.x) * 9. + uTime * .2)), 30.) * .25 * d;
+        vec3 core = mix(vec3(.45, .8, 1.), vec3(1., .98, .94), smoothstep(.7, 0., d));
+        vec3 c = core * (.18 + 1.1 * smoothstep(1., 0., d)) + vec3(.45, .85, 1.) * (rings * 1.3 + rays) * (1.15 - d);
+        gl_FragColor = vec4(c * (.55 + 3.2 * uEnter), 1.);
+      }`,
+  }));
+  tunnel.visible = false;   // the real corridor is behind the leaves now
+  const leafMat = (side) => new THREE.ShaderMaterial({
+    uniforms: { ...common, uEnter, uSide: { value: side } }, vertexShader: vsUv,
+    fragmentShader: /* glsl */`uniform float uEnter, uTime, uSide; varying vec2 vUv; ${hashGLSL}
+      void main(){
+        float inner = uSide > 0. ? vUv.x : 1. - vUv.x;                     // 0 at the seam
+        float open = smoothstep(.38, 1., uEnter);
+        float n = hash(floor(vUv * vec2(26., 40.)));
+        float dis = inner * .85 + n * .25;
+        if (dis < open * 1.25) discard;                                     // leaves dissolve from the seam outward
+        float burn = smoothstep(.07, 0., dis - open * 1.25) * step(.001, open);
+        float groove = step(.965, fract(vUv.y * 11.)) * .5 + step(.97, fract(inner * 4.)) * .35;
+        float circ = step(.986, fract(vUv.x * 7. + .3)) * step(.2, vUv.y);
+        float pulse = circ * step(.92, fract(vUv.y * 2.2 - uTime * .55 + floor(vUv.x * 7.) * .37));
+        float seam = exp(-inner * 45.) * (1. + 3.5 * smoothstep(.15, .4, uEnter));
+        float sy = 1. - uEnter / .36, scan = smoothstep(.025, 0., abs(vUv.y - sy)) * step(uEnter, .36) * step(.002, uEnter);
+        float rim = step(1. - .035, inner) + step(vUv.y, .025) + step(.975, vUv.y);
+        vec3 c = vec3(.018, .022, .03) + vec3(.05, .06, .075) * groove + vec3(.25, .75, 1.) * (circ * .22 + pulse * 1.4);
+        c += vec3(.6, .9, 1.) * seam + vec3(.5, .9, 1.) * scan * 2.4 + vec3(1., .95, .85) * burn * 3.;
+        c = mix(c, vec3(.06, .065, .075), clamp(rim, 0., 1.));
+        gl_FragColor = vec4(c, 1.);
+      }`,
+  });
+  const leaves = [-1, 1].map((sx) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(DW / 2, DH), leafMat(sx)); m.position.set(sx * DW / 4, DH / 2, fz + 0.012); scene.add(m); return m; });
+  // frame: thick dark metal with an inner rim of light that chases around the opening
+  const rimMat = new THREE.ShaderMaterial({
+    uniforms: { ...common, uEnter }, vertexShader: vsUv,
+    fragmentShader: /* glsl */`uniform float uEnter, uTime; varying vec3 vWp;
+      void main(){ float s = vWp.y * 3. + abs(vWp.x) * 3.;
+        float chase = pow(.5 + .5 * sin(s * 18. - uTime * 5.), 10.);
+        gl_FragColor = vec4(vec3(.55, .9, 1.) * (1.3 + chase * 2.6 + uEnter * 2.), 1.); }`,
+  });
+  const metal = new THREE.MeshBasicMaterial({ color: 0x0b0d11 });
+  const T = 0.035;
+  [[0, DH + T / 2, DW + 2 * T, T], [-(DW / 2 + T / 2), DH / 2, T, DH], [DW / 2 + T / 2, DH / 2, T, DH]].forEach(([x, y, w, h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), metal); m.position.set(x, y, fz + 0.025); scene.add(m);
+  });
+  [[0, DH + 0.004, DW + 0.012, 0.008], [-(DW / 2 + 0.004), DH / 2, 0.008, DH], [DW / 2 + 0.004, DH / 2, 0.008, DH], [0, 0.002, DW, 0.006]].forEach(([x, y, w, h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.054), rimMat); m.position.set(x, y, fz + 0.026); scene.add(m);
+  });
+  // monogram plate above the portal
+  {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#05070a'; x.fillRect(0, 0, 512, 128);
+    x.strokeStyle = '#7fe8ff'; x.lineWidth = 3; x.strokeRect(6, 6, 500, 116);
+    x.fillStyle = '#eafcff'; x.font = '800 64px Geist, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('K D', 256, 60);
+    x.fillStyle = '#7fe8ff'; x.font = '500 15px "Geist Mono", monospace'; x.fillText('ALWAYS LEARNING  ·  ALWAYS BUILDING', 256, 104);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.115), new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(1.8, 1.8, 1.8) }));
+    m.position.set(0, DH + 0.12, fz + 0.03); scene.add(m);
+  }
+  // light pouring out onto the plaza
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(DW * 2.2, 1.1), new THREE.ShaderMaterial({
+    uniforms: { ...common, uEnter }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: vsUv,
+    fragmentShader: /* glsl */`uniform float uEnter; varying vec2 vUv;
+      void main(){ float f = (1. - vUv.y) ; float w = smoothstep(.5, .12, abs(vUv.x - .5) - f * .12);
+        gl_FragColor = vec4(vec3(.55, .85, 1.) * w * exp(-f * 3.) * (.05 + .3 * uEnter), 1.); }`,
+  }));
+  spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.003, fz + 0.55); scene.add(spill);
+  const rail = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.09), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: vsUv,
+    fragmentShader: /* glsl */`varying vec2 vUv; void main(){ float top = step(.9, vUv.y); gl_FragColor = top > 0. ? vec4(1.6, 1.9, 2.2, 1.) : vec4(.4, .6, .8, .08); }` }));
+  rail.visible = false;
+  // the sky deck: a glass floor with inlaid light lines and a glowing edge, cantilevered off the roof
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.7), new THREE.ShaderMaterial({ vertexShader: vsUv, transparent: true, depthWrite: false,
+    fragmentShader: /* glsl */`varying vec2 vUv; varying vec3 vWp; void main(){ if (length(vWp.xz - vec2(0., -57.3)) < .2) discard; vec2 g = abs(fract(vUv * vec2(7., 9.)) - .5); float line = step(.494, max(g.x, g.y));
+      float edge = step(vUv.x, .004) + step(.996, vUv.x) + step(vUv.y, .003) + step(.997, vUv.y);
+      float ring = smoothstep(.012, 0., abs(length(vWp.xz - vec2(0., -57.3)) - .215));
+      float sky = step(-55.9, vWp.z);   // the cantilevered glass skywalk beyond the south face
+      vec3 c = vec3(.012, .016, .024) + vec3(.35, .7, 1.) * line * 0. + vec3(.5, .8, 1.) * (edge * .12 + ring * .25) + vec3(.5, .85, 1.) * smoothstep(.006, 0., abs(vWp.z + 55.9)) * .3;
+      gl_FragColor = vec4(c, mix(.93, .1 + edge * .8, sky)); }` }));
+  deck.rotation.x = -Math.PI / 2; deck.position.set(0, 30.004, -56.75); deck.renderOrder = 4; scene.add(deck);
+  const railM = new THREE.ShaderMaterial({ vertexShader: vsUv, transparent: true, depthWrite: false,
+    fragmentShader: /* glsl */`varying vec2 vUv; void main(){ float top = step(.95, vUv.y); gl_FragColor = top > 0. ? vec4(.16, .24, .3, 1.) : vec4(.3, .5, .7, .03); }` });
+  [[0, -55.4, 1.7, 0], [0, -58.1, 1.7, 0], [-0.85, -56.75, 2.7, Math.PI / 2], [0.85, -56.75, 2.7, Math.PI / 2]].forEach(([x, z, w, ry]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.075), railM); m.position.set(x, 30.0375, z); m.rotation.y = ry; scene.add(m);
+  });
+
   return {
+    setEnter(v) { uEnter.value = v; const o = Math.max(0, (v - 0.38) / 0.62); leaves.forEach((m, i) => { m.position.x = (i ? 1 : -1) * (DW / 4 + o * 0.08); }); },
     update(t, camPos) {
       uTime.value = t; if (camPos) sky.position.copy(camPos);
       helis.forEach((h) => h(t)); heliLightGeo.attributes.position.needsUpdate = true;

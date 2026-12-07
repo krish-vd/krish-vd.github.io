@@ -100,6 +100,7 @@
   const box = (el) => (el.parentElement && el.parentElement.classList.contains('pin-spacer') ? el.parentElement : el).getBoundingClientRect();
   let boxes = [], camBoxes = [];
   const camSecs = $$('[data-cam]');
+  const flashEl = $('#flash');
   const measure = () => {
     boxes = secs.map((el) => { const r = box(el); return { top: r.top + scrollY, h: r.height }; });
     camBoxes = camSecs.map((el) => { const r = box(el); return { top: r.top + scrollY, h: r.height }; });
@@ -117,16 +118,50 @@
     // inside Times Square: a camera operator's pass — look to one side, hold, sweep across,
     // truck toward the screens, ease forward while looking, bank slightly into each pan
     if (camSecs[i].id === 'times-square') {
-      const env = sstep(0.42, 0.52, p) * (1 - sstep(0.9, 1, p));
+      const env = sstep(0.42, 0.52, p) * (1 - sstep(0.7, 0.82, p));   // face the portal before it opens
       const sn = Math.sin(p * Math.PI * 3), shaped = Math.sign(sn) * Math.pow(Math.abs(sn), 0.55);
       // at eye level: turn your head to the screens on each side, look up, keep walking up the median
       CORE.yaw = shaped * 0.5 * env;
       CORE.cx = -shaped * 0.07 * env;
-      CORE.cz = z0 + (z1 - z0) * (p - Math.sin(p * Math.PI * 6) / (Math.PI * 6) * 0.45 * env);
+      // slow, deliberate final approach to the portal while its doors open
+      const pw = p < 0.8 ? (p / 0.8) * 0.985 : 0.985 + 0.015 * (1 - Math.pow(1 - (p - 0.8) / 0.2, 2));
+      CORE.cz = z0 + (z1 - z0) * (pw - Math.sin(pw * Math.PI * 6) / (Math.PI * 6) * 0.45 * env);
       CORE.cy += Math.abs(Math.sin(p * Math.PI * 90)) * 0.004 * env;          // footsteps
       CORE.roll = -CORE.yaw * 0.04;
       CORE.lift = 0.07 * Math.abs(shaped) * env;
     } else { CORE.yaw = 0; CORE.cx = 0; CORE.roll = 0; CORE.lift = 0; }
+    // through the doors of One Times Square and up the atrium; the roof deck for the finale
+    const id = camSecs[i].id;
+    let mode = 'city', flash = 0, enter = 0;
+    if (id === 'times-square') enter = sstep(0.84, 0.97, p);
+    if (d.in) {
+      mode = 'in';
+      const [ya, yb, ta, tb] = d.in.split(',').map(Number);
+      if (id === 'about') {
+        // out of the light, down the corridor, through the inner doors, into the lobby; look up; rise
+        // keep walking: through the portal, down the corridor, through the inner doors, into the lobby; look up; rise
+        const walk = sstep(0, 0.42, p);
+        CORE.iz = 32.85 - 29.85 * walk;
+        CORE.iy = ya + (yb - ya) * sstep(0.55, 1, p) + Math.abs(Math.sin(walk * Math.PI * 18)) * 0.05 * (1 - walk);
+        CORE.ith = 0;
+        CORE.ipitch = 0.02 + 0.62 * sstep(0.34, 0.46, p) * (1 - sstep(0.5, 0.66, p));
+      } else {
+        CORE.iz = 0; CORE.iy = ya + (yb - ya) * sstep(0, 0.55, p); CORE.ith = ta + (tb - ta) * sstep(0, 0.5, p);
+        CORE.ipitch = 0.05 - 0.05 * Math.sin(Math.PI * sstep(0, 0.55, p));
+      }
+      if (id === 'contact') {
+        // the last section can only scroll until its middle meets the viewport middle: remap so the finale completes
+        p = Math.min(1, p / Math.max(0.3, 1 - innerHeight * 0.5 / Math.max(1, camBoxes[i].h)));
+        // express ride to the roof, out onto the glass skywalk, look down into Times Square, then take in the whole city
+        CORE.iy = ya + (yb - ya) * sstep(0, 0.08, p);   // certifications is the top floor: straight up through the skylight
+        CORE.iz = 35.4 * sstep(0.1, 0.36, p);
+        CORE.ith = ta + (tb - ta) * sstep(0, 0.12, p) + 0.3 * sstep(0.46, 1, p);
+        CORE.ipitch = 0.05 - 0.72 * sstep(0.12, 0.32, p) + 0.4 * sstep(0.44, 1, p);
+      }
+    }
+    if (mode === 'in') enter = 1;   // the portal stays open behind you
+    CORE.mode = mode; CORE.enter = enter; CORE.flash = flash;
+    if (flashEl) flashEl.style.opacity = flash.toFixed(3);
     const k = sstep(0.86, 1, p);
     CORE.sc = +d.sc + (+nd.sc - +d.sc) * k; CORE.vis = +d.vis + (+nd.vis - +d.vis) * k;
     document.documentElement.style.setProperty('--sc', CORE.sc.toFixed(3));
@@ -160,9 +195,12 @@
 
   /* ---------- nav: active indicator + hide on scroll ---------- */
   const navLinks = $$('#nav-links a'), ind = $('#nav-ind'), nav = $('#nav');
+  const navCta = $('.nav-cta');
   function setActiveNav(id) {
     let hit = null;
-    navLinks.forEach((a) => { const on = a.getAttribute('href') === '#' + id; a.classList.toggle('act', on); if (on) hit = a; });
+    if (navCta) navCta.classList.toggle('away', id === 'contact');
+    const alias = { about: 'about-in', contact: 'reach' };
+    navLinks.forEach((a) => { const h = a.getAttribute('href'), on = h === '#' + id || h === '#' + (alias[id] || ''); a.classList.toggle('act', on); if (on) hit = a; });
     if (ind) { if (hit) { ind.style.opacity = 1; ind.style.left = hit.offsetLeft + 'px'; ind.style.width = hit.offsetWidth + 'px'; } else ind.style.opacity = 0; }
   }
   // hide the nav only on deliberate scrolls (desktop); on touch screens it stays put
@@ -205,10 +243,11 @@
     gsap.ticker.lagSmoothing(0);
   }
   $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-    const id = a.getAttribute('href'); const el = id === '#top' ? 0 : $(id); if (el === null) return;
+    const id = a.getAttribute('href'); let el = id === '#top' ? 0 : $(id); if (el === null) return;
+    if (id === '#reach') el = document.documentElement.scrollHeight - innerHeight;   // the contact page is the end of the site: land with all of it in view
     e.preventDefault();
-    if (lenis) lenis.scrollTo(el, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
-    else (el === 0 ? scrollTo({ top: 0, behavior: 'smooth' }) : el.scrollIntoView({ behavior: 'smooth' }));
+    if (lenis) lenis.scrollTo(el, { offset: typeof el === 'number' ? 0 : -96, duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });   // land on the content, just under the nav
+    else (typeof el === 'number' ? scrollTo({ top: el, behavior: 'smooth' }) : el.scrollIntoView({ behavior: 'smooth' }));
   }));
   gsap.ticker.add(() => { updateCore(); navHide(); });
 
@@ -289,10 +328,11 @@
   }
 
   /* ---------- generic reveals ---------- */
-  gsap.set('[data-r]', { y: 50, opacity: 0 });
+  // panels resolve out of the scene: they drift up from a soft blur instead of sliding in from the screen edge
+  gsap.set('[data-r]', { y: 70, opacity: 0, scale: 0.97, filter: 'blur(12px)' });
   ScrollTrigger.batch('[data-r]', {
-    start: 'top 90%', once: true,
-    onEnter: (b) => gsap.to(b, { y: 0, opacity: 1, duration: 1.2, ease: 'expo.out', stagger: 0.09, overwrite: true }),
+    start: 'top 84%', once: true,
+    onEnter: (b) => gsap.to(b, { y: 0, opacity: 1, scale: 1, filter: 'blur(0px)', duration: 1.5, ease: 'expo.out', stagger: 0.11, overwrite: true, clearProps: 'filter' }),
   });
   $$('[data-scr]').forEach((el) => {
     const t = el.textContent;

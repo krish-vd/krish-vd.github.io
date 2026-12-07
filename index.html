@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/site.css?v=20261207m" />
+  <link rel="stylesheet" href="css/site.css?v=20261207zd" />
   <script>document.documentElement.classList.add('js')</script>
   <script type="importmap">
   {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -47,6 +47,8 @@
 
 <canvas id="core" aria-hidden="true"></canvas>
 <div class="fx-scrim" aria-hidden="true"></div>
+<div class="fx-flash" id="flash" aria-hidden="true"></div>
+<div class="edge-fade t" aria-hidden="true"></div><div class="edge-fade b" aria-hidden="true"></div>
 <div class="fx fx-grain" aria-hidden="true"></div>
 <div class="fx fx-scan" aria-hidden="true"></div>
 <div class="fx fx-sweep" aria-hidden="true"></div>
@@ -67,31 +69,31 @@
 <header class="nav" id="nav">
   <a class="logo" href="#top"><i></i>KD/26</a>
   <ul class="nav-links" id="nav-links">
-    <li><a href="#about">About</a></li>
+    <li><a href="#about-in">About</a></li>
     <li><a href="#experience">Experience</a></li>
     <li><a href="#projects">Projects</a></li>
     <li><a href="#aitools">AI Agents</a></li>
     <li><a href="#research">Research</a></li>
     <li><a href="#skills">Skills</a></li>
     <li><a href="#certs">Certifications</a></li>
-    <li><a href="#contact">Contact</a></li>
+    <li><a href="#reach">Contact</a></li>
     <span class="nav-ind" id="nav-ind"></span>
   </ul>
   <div class="nav-r">
     <button class="snd" id="snd" type="button" aria-label="Mute or unmute music" aria-pressed="false"><svg class="ico ico-on" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="ico ico-off" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="snd-t" id="snd-t">Sound</span></button>
-    <a class="nav-cta" href="#contact" data-magnetic>Let's talk <span class="arr">↗</span></a>
+    <a class="nav-cta" href="#reach" data-magnetic>Let's talk <span class="arr">↗</span></a>
     <button class="burger" id="burger" aria-label="Menu">Menu</button>
   </div>
 </header>
 <nav class="mmenu" id="mmenu">
-  <a href="#about"><span>01</span>About</a>
+  <a href="#about-in"><span>01</span>About</a>
   <a href="#experience"><span>02</span>Experience</a>
   <a href="#projects"><span>03</span>Projects</a>
   <a href="#aitools"><span>04</span>AI Agents</a>
   <a href="#research"><span>05</span>Research</a>
   <a href="#skills"><span>06</span>Skills</a>
   <a href="#certs"><span>07</span>Certifications</a>
-  <a href="#contact"><span>08</span>Contact</a>
+  <a href="#reach"><span>08</span>Contact</a>
 </nav>
 
 <main>
@@ -132,7 +134,7 @@
 
 
 <!-- TIMES SQUARE INTERLUDE: the page steps aside and the camera flies through -->
-<section class="ts" id="times-square" data-cam="30,-54" data-cy="30,0.16" data-sc="0" data-vis="0" aria-label="The work, in lights">
+<section class="ts" id="times-square" data-cam="30,-55.76" data-cy="30,0.16" data-sc="0" data-vis="0" aria-label="The work, in lights">
   <div class="ts-sticky">
     <div class="ts-cap">
       <span class="ts-k">Now showing</span>
@@ -144,8 +146,8 @@
 </section>
 
 <!-- ABOUT -->
-<section class="sec" id="about" data-shape data-cam="-54,-62" data-cy="0.16,5" data-sc=".52" data-vis="1" data-name="NEURAL.NET" data-sec="ABOUT" data-x=".6" data-dim=".28" data-s=".9">
-  <div class="wrap">
+<section class="sec" id="about" data-shape data-cam="-54,-62" data-cy="0.16,5" data-in="3.4,63.4,0,0" data-sc=".34" data-vis="1" data-name="NEURAL.NET" data-sec="ABOUT" data-x=".6" data-dim=".28" data-s=".9">
+  <div class="wrap" id="about-in">
     <div class="sh" data-r><span class="sh-i">[01]</span><span class="sh-l" data-scr>About</span><span class="sh-r"></span><span>WHOAMI.SH</span></div>
     <h2 class="st">Always learning.<br><em>Always building.</em></h2>
     <p class="statement" id="statement">I'm an <b>Applied AI Engineer</b> at Swimlane, building agentic AI for Turbine — and independently I ship complete AI and agent systems end to end, from first principles to production.</p>
@@ -167,7 +169,7 @@
 </section>
 
 <!-- EXPERIENCE -->
-<section class="sec" id="experience" data-shape data-cam="-62,-70" data-cy="5,5" data-sc=".52" data-vis="1" data-name="AEGIS.SHIELD" data-sec="EXPERIENCE" data-x="-.6" data-dim=".22" data-s=".9">
+<section class="sec" id="experience" data-shape data-cam="-62,-70" data-cy="5,5" data-in="63.4,153.4,0,1.15" data-sc=".34" data-vis="1" data-name="AEGIS.SHIELD" data-sec="EXPERIENCE" data-x="-.6" data-dim=".22" data-s=".9">
   <div class="wrap exp-grid">
     <div class="exp-side">
       <div class="sh" data-r><span class="sh-i">[02]</span><span class="sh-l" data-scr>Experience</span><span class="sh-r"></span></div>
@@ -207,7 +209,7 @@
 </section>
 
 <!-- PROJECTS -->
-<section id="projects" data-shape data-cam="-70,-84" data-cy="5,5" data-sc=".52" data-vis="1" data-name="DATA.CITY" data-sec="PROJECTS" data-x="0" data-dim=".2" data-s="1">
+<section id="projects" data-shape data-cam="-70,-84" data-cy="5,5" data-in="153.4,243.4,1.15,2.3" data-sc=".34" data-vis="1" data-name="DATA.CITY" data-sec="PROJECTS" data-x="0" data-dim=".2" data-s="1">
   <div class="pj">
     <div class="wrap pj-head" style="width:100%">
       <div>
@@ -293,7 +295,7 @@
 </section>
 
 <!-- AI AGENTS -->
-<section class="sec" id="aitools" data-shape data-cam="-84,-94" data-cy="5,5" data-sc=".52" data-vis="1" data-name="AGENT.SWARM" data-sec="AI AGENTS" data-x=".65" data-dim=".22" data-s=".85">
+<section class="sec" id="aitools" data-shape data-cam="-84,-94" data-cy="5,5" data-in="243.4,333.4,2.3,3.35" data-sc=".34" data-vis="1" data-name="AGENT.SWARM" data-sec="AI AGENTS" data-x=".65" data-dim=".22" data-s=".85">
   <div class="wrap">
     <div class="sh" data-r><span class="sh-i">[04]</span><span class="sh-l" data-scr>AI Agents</span><span class="sh-r"></span><span>ORCHESTRATOR.PY</span></div>
     <h2 class="st">Agents &amp;<br><em class="red">agentic systems.</em></h2>
@@ -392,7 +394,7 @@
 </section>
 
 <!-- RESEARCH -->
-<section class="sec" id="research" data-shape data-cam="-94,-100" data-cy="5,5" data-sc=".52" data-vis="1" data-name="ATTENTION.HELIX" data-sec="RESEARCH" data-x="0" data-dim=".2" data-s=".95">
+<section class="sec" id="research" data-shape data-cam="-94,-100" data-cy="5,5" data-in="333.4,423.4,3.35,4.4" data-sc=".34" data-vis="1" data-name="ATTENTION.HELIX" data-sec="RESEARCH" data-x="0" data-dim=".2" data-s=".95">
   <div class="wrap">
     <div class="sh" data-r><span class="sh-i">[05]</span><span class="sh-l" data-scr>Research</span><span class="sh-r"></span><span>PAPERS.IPYNB</span></div>
     <h2 class="st">Built from<br><em>first principles.</em></h2>
@@ -420,7 +422,7 @@
 </section>
 
 <!-- SKILLS -->
-<section class="sec" id="skills" data-shape data-cam="-100,-106" data-cy="5,5" data-sc=".52" data-vis="1" data-name="SKILL.LATTICE" data-sec="SKILLS" data-x="-.6" data-dim=".22" data-s=".85">
+<section class="sec" id="skills" data-shape data-cam="-100,-106" data-cy="5,5" data-in="423.4,513.4,4.4,5.45" data-sc=".34" data-vis="1" data-name="SKILL.LATTICE" data-sec="SKILLS" data-x="-.6" data-dim=".22" data-s=".85">
   <div class="wrap">
     <div class="sh" data-r><span class="sh-i">[06]</span><span class="sh-l" data-scr>Skills</span><span class="sh-r"></span><span>STACK.JSON</span></div>
     <h2 class="st">Tools &amp;<br><em>disciplines.</em></h2>
@@ -437,7 +439,7 @@
 </section>
 
 <!-- CERTIFICATIONS -->
-<section class="sec" id="certs" data-shape data-cam="-106,-112" data-cy="5,5" data-sc=".52" data-vis="1" data-name="SIGNAL.WAVE" data-sec="CERTIFICATIONS" data-x=".6" data-dim=".22" data-s=".95">
+<section class="sec" id="certs" data-shape data-cam="-106,-112" data-cy="5,5" data-in="513.4,603.4,5.45,6.5" data-sc=".34" data-vis="1" data-name="SIGNAL.WAVE" data-sec="CERTIFICATIONS" data-x=".6" data-dim=".22" data-s=".95">
   <div class="wrap">
     <div class="sh" data-r><span class="sh-i">[07]</span><span class="sh-l" data-scr>Certifications</span><span class="sh-r"></span><span>CREDENTIALS.SIG</span></div>
     <h2 class="st">Verified<br><em>credentials.</em></h2>
@@ -459,8 +461,8 @@
 </div></div>
 
 <!-- CONTACT -->
-<section class="sec" id="contact" data-shape data-cam="-112,-120" data-cy="5,16" data-sc=".4" data-vis="1" data-name="PORTAL.RING" data-sec="CONTACT" data-x="0" data-dim=".35" data-s="1">
-  <div class="wrap">
+<section class="sec" id="contact" data-shape data-cam="-112,-120" data-cy="5,16" data-in="603.4,643.4,6.5,9.42" data-sc=".3" data-vis="1" data-name="PORTAL.RING" data-sec="CONTACT" data-x="0" data-dim=".35" data-s="1">
+  <div class="wrap" id="reach">
     <div class="sh" data-r><span class="sh-i">[08]</span><span class="sh-l" data-scr>Contact</span><span class="sh-r"></span><span>HANDSHAKE.INIT</span></div>
     <h2 class="st ctc-title">Let's build<br><em class="red">something real.</em></h2>
     <p class="ctc-sub" data-r>Open to roles in AI engineering, software development, and quant research.</p>
@@ -489,9 +491,9 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
-<script src="js/main.js?v=20261207m"></script>
-<script src="js/cards.js?v=20261207m"></script>
-<script src="js/audio.js?v=20261207m"></script>
-<script type="module" src="js/core.js?v=20261207m"></script>
+<script src="js/main.js?v=20261207zd"></script>
+<script src="js/cards.js?v=20261207zd"></script>
+<script src="js/audio.js?v=20261207zd"></script>
+<script type="module" src="js/core.js?v=20261207zd"></script>
 </body>
 </html>

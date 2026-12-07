@@ -6,7 +6,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildCity } from './city.js?v=20261207m';
+import { buildCity } from './city.js?v=20261207zd';
+import { buildTower } from './tower.js?v=20261207zd';
 
 const S = (window.CORE = window.CORE || { target: 0, x: 0, dim: 1, s: 1, mx: 0, my: 0 });
 const canvas = document.getElementById('core');
@@ -37,6 +38,10 @@ camera.rotation.order = 'YXZ';
 camera.position.set(0, 32, 34);
 scene.add(camera);
 const city = buildCity(THREE, scene, { mobile, renderer });
+const cityObjs = scene.children.filter((o) => o !== camera);
+const tower = buildTower(THREE, { mobile });
+const TO = new THREE.Vector3(0, 0.006, -57.3), TS = 1 / 21.333;   // lifted a hair so its floors never fight the street   // the interior fills One Times Square
+tower.setOrigin(TO, TS); tower.group.visible = false; scene.add(tower.group);
 
 // ---------- shape generators ----------
 const rnd = Math.random;
@@ -249,6 +254,9 @@ function adapt(dt) {
 const clock = new THREE.Clock();
 const cam = { x: 0, y: 32, z: 34, pitch: -0.5, yaw: 0, roll: 0 };
 let vis = 1;
+let mode = 'city', cityShown = true;
+const deckV = { yaw: Math.PI, pitch: -0.4 };
+const ci = { x: 0, y: 3.4, z: 32.85, th: 0, p: 0, r: 0 }, camLocal = new THREE.Vector3();
 let morph = 0, gx = 0, dim = 1, sc = 1, rx = 0, ry = 0, spin = 0, frames = 0, acc = 0;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -267,11 +275,29 @@ function tick() {
   mat.uniforms.uMorph.value = morph;
   vis += ((S.vis ?? 1) - vis) * k;
   mat.uniforms.uDim.value = dim * vis;
+  // world switch: the city, the atrium inside One Times Square, or the roof deck
+  const want = S.mode || 'city';
+  let snap = false;
+  if (want !== mode) {
+    // hand the camera over exactly where it is, so crossing the threshold never cuts
+    if (want === 'in') {
+      ci.x = (camera.position.x - TO.x) / TS; ci.y = (camera.position.y - TO.y) / TS; ci.z = (camera.position.z - TO.z) / TS;
+      ci.th = camera.rotation.y; ci.p = camera.rotation.x; ci.r = camera.rotation.z;
+    } else if (mode === 'in') {
+      cam.x = camera.position.x; cam.y = camera.position.y; cam.z = camera.position.z;
+      cam.yaw = camera.rotation.y; cam.pitch = camera.rotation.x; cam.roll = camera.rotation.z;
+    }
+    mode = want; snap = false;
+  }
+  // the interior is drawn whenever you are near the portal or inside; the city is hidden only deep inside the atrium
+  const deep = mode === 'in' && ci.z < 22 && ci.y < tower.H - 6;
+  tower.group.visible = mode === 'in' || (S.enter || 0) > 0.15;
+  if (cityShown === deep) { cityShown = !deep; cityObjs.forEach((o) => { o.visible = cityShown; }); }
   // camera flight follows per-section keyframes written by main.js (CORE.cz / CORE.cy)
-  const tz = S.cz ?? 34, ty = S.cy ?? 32;
+  const tz = S.cz ?? 34, ty = S.cy ?? 32, en = S.enter || 0;
   const kc = 1 - Math.exp(-dt * 2.2);
-  const around = 1.45 * Math.max(0, Math.min(1, (5 - Math.abs(tz + 57)) / 3.5));   // pass beside One Times Square
-  cam.x += ((S.cx ? S.cx : Math.sin(tz * 0.03) * 0.3) + around - cam.x) * kc;
+  const around = 0;   // the walk now ends at the portal, dead ahead
+  cam.x += ((S.cx ? S.cx : Math.sin(tz * 0.03) * 0.3 * Math.min(1, Math.max(0, (tz + 30) / 24))) + around - cam.x) * kc;   // aerial drift fades out before the square
   cam.y += (ty - cam.y) * kc;
   cam.z += (tz - cam.z) * kc;
   const hN = Math.min(1, Math.max(0, (cam.y - 4.4) / 27.6));
@@ -279,12 +305,27 @@ function tick() {
   cam.yaw += ((S.yaw || 0) - cam.yaw) * ky;
   cam.roll += ((S.roll || 0) - cam.roll) * ky;
   const onFoot = 1 - Math.min(1, Math.max(0, (cam.y - 0.2) / 1.6));
-  cam.pitch += ((S.lift || 0) - 0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) + 0.17 * onFoot - cam.pitch) * kc;
-  camera.position.set(cam.x, cam.y, cam.z);
-  camera.rotation.set(cam.pitch - S.my * 0.04, cam.yaw - S.mx * 0.08, cam.roll - Math.cos(cam.z * 0.06) * 0.03);
-  city.update(reduced ? 0 : t, camera.position);
-  group.position.x = gx; group.rotation.set(rx, spin + ry, 0); group.scale.setScalar(sc);
-  orbit.position.x = gx; orbit.rotation.z = t * 0.05; orbit.scale.setScalar(sc);
+  cam.pitch += ((S.lift || 0) - 0.5 * hN + 0.07 * (1 - Math.min(1, Math.max(0, (cam.y - 4.4) / 3))) + 0.17 * onFoot * (1 - en) - 0.03 * en - cam.pitch) * kc;
+  city.setEnter(en);
+  if (mode === 'in') {
+    const kk = snap ? 1 : 1 - Math.exp(-dt * 2.4);
+    ci.y += ((S.iy ?? 1.7) - ci.y) * kk; ci.z += ((S.iz ?? 0) - ci.z) * kk; ci.th += ((S.ith ?? 0) - ci.th) * kk; ci.p += ((S.ipitch ?? 0) - ci.p) * kk;
+    ci.x += (0 - ci.x) * kk; ci.r += (0 - ci.r) * kk;
+    camLocal.set(ci.x, ci.y, ci.z);
+    camera.position.copy(camLocal).multiplyScalar(TS).add(TO);
+    camera.rotation.set(ci.p - S.my * 0.04, ci.th - S.mx * 0.08 + Math.sin(t * 0.11) * 0.02, ci.r + Math.sin(t * 0.07) * 0.004);
+    tower.update(reduced ? 0 : t, camLocal);
+    if (cityShown) city.update(reduced ? 0 : t, camera.position);
+  } else {
+    camera.position.set(cam.x, cam.y, cam.z);
+    camera.rotation.set(cam.pitch - S.my * 0.04, cam.yaw - S.mx * 0.08, cam.roll - Math.cos(cam.z * 0.06) * 0.03);
+    city.update(reduced ? 0 : t, camera.position);
+  }
+  const ks = mode === 'in' || (S.enter || 0) > 0.01 ? TS : 1;   // same on-screen size; close enough never to sit behind the facade
+  group.position.set(gx * ks, 0, -7 * ks); orbit.position.set(gx * ks, 0, -7 * ks);
+  mat.uniforms.uSize.value = (mobile ? 16 : 14) * ks;
+  group.rotation.set(rx, spin + ry, 0); group.scale.setScalar(sc * ks);
+  orbit.rotation.z = t * 0.05; orbit.scale.setScalar(sc * ks);
   ringMat.opacity = 0.08 * Math.max(0, 1 - Math.abs(morph) * 1.4) * vis;
 
   grade.uniforms.uTime.value = t;
