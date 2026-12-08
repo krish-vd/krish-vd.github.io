@@ -600,8 +600,8 @@ body{letter-spacing:-.005em}
 .fx-flash{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(120% 90% at 50% 55%,#ffffff 0%,#e6f6ff 45%,#bfe6ff 100%);will-change:opacity}
 
 /* arriving inside: the corridor walk and the first look up the atrium happen on a clear screen */
-#about{padding-top:115vh}
-@media (max-width:900px){ #about{padding-top:100vh} }
+#about{padding-top:72vh}
+@media (max-width:900px){ #about{padding-top:66vh} }
 /* content emerges from darkness at the screen edges instead of sliding in from a hard edge */
 .edge-fade{position:fixed;left:0;right:0;pointer-events:none;z-index:3}
 .edge-fade.b{bottom:0;height:16vh;background:linear-gradient(to top,rgba(4,6,10,.72),rgba(4,6,10,0))}
@@ -619,3 +619,6 @@ body{letter-spacing:-.005em}
 /* once you are on the contact page, the "Let's talk" button steps aside */
 .nav-cta{transition:opacity .5s var(--ease),transform .5s var(--ease)}
 .nav-cta.away{opacity:0;transform:translateY(-8px);pointer-events:none}
+
+/* the Times Square caption shade fades away with the caption, so no hard line scrolls up the screen */
+.ts-sticky::after{opacity:var(--tsov,1)}

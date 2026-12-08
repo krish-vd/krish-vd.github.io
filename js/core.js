@@ -6,8 +6,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildCity } from './city.js?v=20261207zd';
-import { buildTower } from './tower.js?v=20261207zd';
+import { buildCity } from './city.js?v=20261208i';
+import { buildTower } from './tower.js?v=20261208i';
 
 const S = (window.CORE = window.CORE || { target: 0, x: 0, dim: 1, s: 1, mx: 0, my: 0 });
 const canvas = document.getElementById('core');
@@ -28,7 +28,7 @@ renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x04060b, 1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
 // portrait phones get a wider lens so the avenue and its screens stay in frame
@@ -198,7 +198,7 @@ orbit.position.z = -7;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.26 : 0.34, 0.32, 0.2);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.18 : 0.22, 0.42, 0.38);   // restrained glow: only real light sources bloom
 composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },

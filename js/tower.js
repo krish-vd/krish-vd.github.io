@@ -46,7 +46,7 @@ export function buildTower(THREE, { mobile }) {
       float f1 = vn(q * 1.3 + vec2(vT.y * .012 - uTime * .025, 0.)), f2 = vn(q * 2.1 - vec2(0., vT.y * .02 - uTime * .018));
       float band = smoothstep(.35, .85, f1 * .65 + f2 * .35);
       vec3 aur = mix(vec3(.25, .75, 1.), vec3(.62, .45, 1.), smoothstep(.3, .7, f2));
-      vec3 c = vec3(.01, .011, .016) + aur * band * .07 + vec3(1., .8, .6) * .006;
+      vec3 c = vec3(.01, .011, .016) + mix(aur, vec3(.7, .72, .8), .45) * band * .04 + vec3(1., .8, .6) * .006;
       gl_FragColor = vec4(fogIn(c, vDist, vT.y), 1.);
     }`, { side: THREE.BackSide })));
 
@@ -61,7 +61,7 @@ export function buildTower(THREE, { mobile }) {
   instY(new THREE.RingGeometry(RIN, R, 128, 1).rotateX(-Math.PI / 2), mat(/* glsl */`
     void main(){
       float r = length(vT.xz), fn = floor(vT.y / ${SLAB.toFixed(1)} + .5);
-      vec3 rib = mod(fn, 5.) == 2. ? vec3(.4, .9, 1.) : (mod(fn, 7.) == 3. ? vec3(1., .72, .4) : vec3(.9, .95, 1.));
+      vec3 rib = vec3(1., .9, .76);
       float edge = smoothstep(.16, 0., r - ${RIN.toFixed(2)});
       float a = atan(vT.x, vT.z) / 6.2831853;
       vec3 c;
@@ -74,12 +74,12 @@ export function buildTower(THREE, { mobile }) {
         // underside: slotted light coffers
         c = vec3(.014, .015, .02) + vec3(.6, .75, 1.) * smoothstep(4., 0., r - ${RIN.toFixed(2)}) * .02;
       }
-      c += rib * edge * .7;
+      c += rib * edge * .32;
       gl_FragColor = vec4(fogIn(c, vDist, vT.y), 1.);
     }`, { side: THREE.DoubleSide }), floorsY);
   instY(new THREE.CylinderGeometry(RIN, RIN, 0.5, 160, 1, true), mat(/* glsl */`
     void main(){ float b = smoothstep(.07, 0., vL.y + .25), t = smoothstep(.05, 0., .25 - vL.y);
-      vec3 c = vec3(.02, .021, .026) + vec3(.85, .93, 1.) * (b * .6 + t * .12);
+      vec3 c = vec3(.02, .021, .026) + vec3(1., .92, .8) * (b * .25 + t * .05);
       gl_FragColor = vec4(fogIn(c, vDist, vT.y), 1.); }`, { side: THREE.DoubleSide }), floorsY, -0.25);
   instY(new THREE.CylinderGeometry(RIN + 0.05, RIN + 0.05, 1.05, 160, 1, true).translate(0, 0.525, 0), mat(/* glsl */`
     void main(){ float rail = smoothstep(.05, 0., 1.05 - vL.y);
@@ -95,10 +95,10 @@ export function buildTower(THREE, { mobile }) {
       vec3 V = normalize(vT - (cameraPosition - uO));
       float fres = pow(1. - clamp(-V.y, 0., 1.), 3.);
       vec3 c = vec3(.012, .012, .015) + vec3(.06, .06, .07) * vein;
-      c += vec3(.5, .85, 1.) * smoothstep(.06, 0., abs(r - 4.5)) * 1.4 + vec3(.5, .85, 1.) * smoothstep(.03, 0., abs(r - 4.9)) * .5;
+      c += vec3(1., .92, .8) * smoothstep(.05, 0., abs(r - 4.5)) * .45 + vec3(1., .92, .8) * smoothstep(.03, 0., abs(r - 4.9)) * .15;
       float rad = smoothstep(.488, .5, abs(fract(a / 6.2831853 * 12.) - .5)) * step(4.9, r);
-      c += vec3(.6, .8, 1.) * rad * (.12 + .9 * smoothstep(.96, 1., fract(r * .12 + uTime * .25)));
-      c += vec3(.8, .9, 1.) * fres * .22 * (.6 + .4 * vn(vT.xz * .3 + uTime * .02));
+      c += vec3(1., .92, .8) * rad * .05;
+      c += vec3(.8, .85, .95) * fres * .05;
       gl_FragColor = vec4(fogIn(c, vDist, 0.), 1.);
     }`)));
   // the doors you came through, glowing with the street behind them
@@ -124,10 +124,8 @@ export function buildTower(THREE, { mobile }) {
       float fres = pow(1. - clamp(-V.y, 0., 1.), 2.);
       float refl = 0.;
       for (int k = 0; k < ${frameZ.length}; k++) refl += exp(-abs(vT.z - FZ[k]) * (5. - fres * 3.)) * (1. - smoothstep(3., 6.5, abs(vT.x)) * .5);
-      float pulse = .5 + .5 * sin(vT.z * 1.4 + uTime * 3.);
-      vec3 c = vec3(.008, .009, .012) + vec3(.55, .85, 1.) * refl * (.18 + .25 * fres) * (.7 + .3 * pulse);
-      c += vec3(.5, .85, 1.) * smoothstep(.06, 0., abs(vT.x)) * (.5 + .5 * pulse) + vec3(.6, .9, 1.) * smoothstep(.04, 0., abs(abs(vT.x) - 5.9)) * .35 + vec3(.6, .9, 1.) * smoothstep(.03, 0., abs(abs(vT.x) - 2.2)) * .18;
-      c += vec3(1., .95, .9) * smoothstep(1.2, 0., abs(vT.x)) * fres * .12;
+      vec3 c = vec3(.008, .009, .012) + vec3(1., .9, .76) * refl * (.015 + .02 * fres);
+      c += vec3(1., .9, .76) * smoothstep(.04, 0., abs(vT.x)) * .04 + vec3(1., .9, .76) * smoothstep(.03, 0., abs(abs(vT.x) - 5.9)) * .06;
       gl_FragColor = vec4(fogIn(c, vDist, 0.), 1.);
     }`)));
   const wallM = mat(/* glsl */`
@@ -135,13 +133,13 @@ export function buildTower(THREE, { mobile }) {
       float seam = smoothstep(.48, .5, abs(fract(vT.z / .675) - .5));
       float rail = smoothstep(.05, 0., abs(vT.y - 1.1)) + smoothstep(.04, 0., abs(vT.y - 9.2)) * .6;
       float data = step(.93, fract(vT.y * 6. + uTime * .4 + floor(vT.z / .675) * .37)) * step(1.6, vT.y) * step(vT.y, 8.6) * step(.5, fract(vT.z / .675 * 4.));
-      vec3 c = vec3(.012, .014, .02) * (.7 + .3 * vT.y / 10.6) + vec3(.4, .6, .8) * seam * .06 + vec3(.6, .9, 1.) * rail * .45 + vec3(.3, .75, 1.) * data * .25;
+      vec3 c = vec3(.012, .014, .02) * (.7 + .3 * vT.y / 10.6) + vec3(.4, .6, .8) * seam * .06 + vec3(1., .92, .8) * rail * .1 + vec3(.6, .7, .8) * data * .03;
       gl_FragColor = vec4(fogIn(c, vDist, vT.y), 1.);
     }`);
   [-1, 1].forEach((sx) => { const w = cAdd(new THREE.Mesh(new THREE.PlaneGeometry(CZ1 - CZ0, CH), wallM)); w.rotation.y = -sx * Math.PI / 2; w.position.set(sx * CW, CH / 2, (CZ0 + CZ1) / 2); });
   const ceil = cAdd(new THREE.Mesh(new THREE.PlaneGeometry(CW * 2, CZ1 - CZ0).rotateX(Math.PI / 2).translate(0, CH, (CZ0 + CZ1) / 2), mat(/* glsl */`
     void main(){ float slot = smoothstep(.62, .5, abs(vT.x)) + smoothstep(.12, .08, abs(abs(vT.x) - 3.8)) * .5; float louv = smoothstep(.46, .5, abs(fract(vT.z * 2.) - .5));
-      vec3 c = vec3(.01, .011, .014) + vec3(1.3, 1.25, 1.15) * slot * (.8 + .2 * louv) + vec3(.5, .7, .9) * louv * .03;
+      vec3 c = vec3(.01, .011, .014) + vec3(1., .92, .8) * slot * .3 + vec3(.5, .7, .9) * louv * .03;
       gl_FragColor = vec4(fogIn(c, vDist, vT.y), 1.); }`)));
   const endW = cAdd(new THREE.Mesh(new THREE.PlaneGeometry(CW * 2, CH), mat(/* glsl */`
     void main(){ vec2 q = vUv - vec2(.5, .45); vec3 c = mix(vec3(.5, .8, 1.), vec3(1.), smoothstep(.5, 0., length(q))) * .9; gl_FragColor = vec4(c, 1.); }`)));
@@ -149,20 +147,19 @@ export function buildTower(THREE, { mobile }) {
   // frames of light, with a pulse running toward the atrium
   const frameList = [];
   frameZ.forEach((z) => {
-    frameList.push({ p: new THREE.Vector3(-CW + 0.08, CH / 2, z), s: [0.14, CH, 0.14] }, { p: new THREE.Vector3(CW - 0.08, CH / 2, z), s: [0.14, CH, 0.14] }, { p: new THREE.Vector3(0, CH - 0.08, z), s: [CW * 2, 0.14, 0.14] });
+    frameList.push({ p: new THREE.Vector3(-CW + 0.05, CH / 2, z), s: [0.05, CH, 0.05] }, { p: new THREE.Vector3(CW - 0.05, CH / 2, z), s: [0.05, CH, 0.05] }, { p: new THREE.Vector3(0, CH - 0.05, z), s: [CW * 2, 0.05, 0.05] });
   });
   const frames = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(/* glsl */`
-    void main(){ float pulse = pow(.5 + .5 * sin(vT.z * 1.4 + uTime * 3.), 6.);
-      gl_FragColor = vec4(vec3(.55, .88, 1.) * (1.1 + pulse * 2.2), 1.); }`), frameList.length);
+    void main(){ gl_FragColor = vec4(vec3(1., .9, .76) * .42, 1.); }`), frameList.length);
   frameList.forEach((f, i) => { dummy.position.copy(f.p); dummy.rotation.set(0, 0, 0); dummy.scale.set(...f.s); dummy.updateMatrix(); frames.setMatrixAt(i, dummy.matrix); });
   cAdd(frames);
   // inner glass doors at the mouth of the atrium
   const innerDoorM = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: LIB + /* glsl */`
     void main(){ float e = step(vUv.x, .006) + step(.994, vUv.x) + step(vUv.y, .01) + step(.99, vUv.y);
       float bar = smoothstep(.012, 0., abs(vUv.y - .3)) * step(.15, vUv.x) * step(vUv.x, .85);
-      gl_FragColor = e > 0. ? vec4(.08, .09, .1, 1.) : vec4(vec3(.25, .4, .55) * .2 + vec3(.6, .9, 1.) * bar * 1.5, .1 + bar * .6); }` });
+      gl_FragColor = e > 0. ? vec4(.08, .09, .1, 1.) : vec4(vec3(.25, .4, .55) * .2 + vec3(1., .92, .8) * bar * .35, .1 + bar * .3); }` });
   const innerDoors = [-1, 1].map((sx) => { const m = cAdd(new THREE.Mesh(new THREE.PlaneGeometry(CW, CH - 0.15), innerDoorM)); m.position.set(sx * CW / 2, (CH - 0.15) / 2, CZ0 + 0.7); m.renderOrder = 3; return m; });
-  const doorFrame = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(`void main(){ gl_FragColor = vec4(vec3(1.4, 1.8, 2.2), 1.); }`), 3);
+  const doorFrame = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(`void main(){ gl_FragColor = vec4(vec3(1., .9, .76) * .45, 1.); }`), 3);
   [[0, CH - 0.15, CW * 2 + 0.2, 0.12], [-CW, CH / 2, 0.12, CH], [CW, CH / 2, 0.12, CH]].forEach(([x, y, w, h], i) => { dummy.position.set(x, y, CZ0 + 0.66); dummy.rotation.set(0, 0, 0); dummy.scale.set(w, h, 0.08); dummy.updateMatrix(); doorFrame.setMatrixAt(i, dummy.matrix); });
   cAdd(doorFrame);
   // a few motes drifting in the corridor light
@@ -180,14 +177,14 @@ export function buildTower(THREE, { mobile }) {
   // ---------- skylight, light shafts and dust ----------
   add(new THREE.Mesh(new THREE.RingGeometry(4.2, R, 96, 1).rotateX(Math.PI / 2).translate(0, H, 0), mat(/* glsl */`
     void main(){ vec2 g = abs(fract(vT.xz / 2.) - .5); float mull = step(.47, max(g.x, g.y));
-      float r = length(vT.xz); vec3 c = mix(vec3(.55, .7, 1.) * .9, vec3(.05, .06, .08), mull) * (1. - r / 22.) + vec3(.6, .9, 1.) * smoothstep(.25, 0., r - 4.2) * 2.;
+      float r = length(vT.xz); vec3 c = vec3(.08, .1, .15) * (1. - r / 22.) + vec3(1., .92, .8) * smoothstep(.2, 0., r - 4.2) * .3;   // a deep night-sky glass, not a lamp
       gl_FragColor = vec4(c, 1.); }`)));
   const shaftM = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */`varying vec3 vN; varying vec3 vV; varying float vH; uniform vec3 uO;
       void main(){ vH = position.y / ${H.toFixed(1)}; vec4 wp = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
     fragmentShader: /* glsl */`uniform float uTime; varying vec3 vN; varying vec3 vV; varying float vH;
-      void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.5); float a = e * smoothstep(0., .5, vH) * (.035 + .01 * sin(uTime * .3 + vH * 9.));
+      void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.5); float a = e * smoothstep(0., .5, vH) * .012;
         gl_FragColor = vec4(vec3(.7, .82, 1.) * a, 1.); }`,
   });
   [[4.2, 0.3], [-3.6, 2.4], [1.5, 4.3]].forEach(([r, a]) => {
@@ -208,7 +205,7 @@ export function buildTower(THREE, { mobile }) {
   // ---------- glass lifts gliding up and down the void, with their cables ----------
   const NL = 10, liftM = mat(/* glsl */`
     void main(){ vec3 q = abs(vL) / vec3(1.1, 1.4, 1.1); float edge = step(.94, max(max(min(q.x, q.y), min(q.y, q.z)), min(q.x, q.z)));
-      vec3 c = vec3(1., .82, .6) * .12 + vec3(.9, .95, 1.) * edge * 1.6;
+      vec3 c = vec3(1., .82, .6) * .06 + vec3(1., .92, .8) * edge * .45;
       gl_FragColor = vec4(fogIn(c, vDist, vT.y), 1.); }`);
   const lifts = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 2.8, 2.2), liftM, NL); add(lifts);
   const liftS = Array.from({ length: NL }, (_, i) => ({ a: (i / NL) * 6.283 + 0.5, sp: 4 + Math.random() * 6, off: Math.random() * H }));
@@ -296,7 +293,7 @@ export function buildTower(THREE, { mobile }) {
   const holoM = new THREE.ShaderMaterial({
     uniforms: { ...U, uCol: { value: new THREE.Color(0.35, 0.9, 1) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: VS, fragmentShader: LIB + /* glsl */`uniform vec3 uCol;
-      void main(){ float scan = .65 + .35 * sin(vT.y * 60. - uTime * 3.); float fl = .85 + .15 * step(.5, fract(uTime * 7. + vT.x));
+      void main(){ float scan = .9; float fl = .75;
         gl_FragColor = vec4(uCol * scan * fl * 1.2 * (1. - clamp(vDist / 60., 0., .7)), 1.); }`,
   });
   const holoMs = [holoM, holoM.clone(), holoM.clone()]; holoMs[1].uniforms.uCol.value = new THREE.Color(1, 0.72, 0.35); holoMs[2].uniforms.uCol.value = new THREE.Color(0.7, 0.55, 1);

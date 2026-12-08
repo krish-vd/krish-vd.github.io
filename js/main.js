@@ -118,13 +118,15 @@
     // inside Times Square: a camera operator's pass — look to one side, hold, sweep across,
     // truck toward the screens, ease forward while looking, bank slightly into each pan
     if (camSecs[i].id === 'times-square') {
-      const env = sstep(0.42, 0.52, p) * (1 - sstep(0.7, 0.82, p));   // face the portal before it opens
+      const env = sstep(0.42, 0.52, p) * (1 - sstep(0.64, 0.76, p));   // face the portal before it opens
       const sn = Math.sin(p * Math.PI * 3), shaped = Math.sign(sn) * Math.pow(Math.abs(sn), 0.55);
       // at eye level: turn your head to the screens on each side, look up, keep walking up the median
       CORE.yaw = shaped * 0.5 * env;
       CORE.cx = -shaped * 0.07 * env;
       // slow, deliberate final approach to the portal while its doors open
-      const pw = p < 0.8 ? (p / 0.8) * 0.985 : 0.985 + 0.015 * (1 - Math.pow(1 - (p - 0.8) / 0.2, 2));
+      // steady walk, then a gentle slow-down over the last quarter that hands over at walking pace (no stop at the door)
+      const A = 1.1219, B = 0.1469, t = p - 0.75;
+      const pw = p < 0.75 ? A * p : 0.75 * A + A * t - (A - B) * t * t / 0.5;
       CORE.cz = z0 + (z1 - z0) * (pw - Math.sin(pw * Math.PI * 6) / (Math.PI * 6) * 0.45 * env);
       CORE.cy += Math.abs(Math.sin(p * Math.PI * 90)) * 0.004 * env;          // footsteps
       CORE.roll = -CORE.yaw * 0.04;
@@ -133,18 +135,21 @@
     // through the doors of One Times Square and up the atrium; the roof deck for the finale
     const id = camSecs[i].id;
     let mode = 'city', flash = 0, enter = 0;
-    if (id === 'times-square') enter = sstep(0.84, 0.97, p);
+    if (id === 'times-square') enter = sstep(0.8, 0.96, p);
     if (d.in) {
       mode = 'in';
       const [ya, yb, ta, tb] = d.in.split(',').map(Number);
       if (id === 'about') {
         // out of the light, down the corridor, through the inner doors, into the lobby; look up; rise
         // keep walking: through the portal, down the corridor, through the inner doors, into the lobby; look up; rise
-        const walk = sstep(0, 0.42, p);
+        // keep walking at the same pace through the doorway and down the corridor, easing to a stop in the lobby
+        const dvh = p * camBoxes[i].h / innerHeight * 100, u = Math.min(1, dvh / 45), tt = u - 0.75;
+        const walk = u < 0.75 ? 1.1429 * u : 0.8571 + 1.1429 * tt - 2.2857 * tt * tt;
+        const at = (v) => Math.min(1, v * innerHeight / 100 / camBoxes[i].h);   // a scroll distance (vh) as section progress
         CORE.iz = 32.85 - 29.85 * walk;
-        CORE.iy = ya + (yb - ya) * sstep(0.55, 1, p) + Math.abs(Math.sin(walk * Math.PI * 18)) * 0.05 * (1 - walk);
+        CORE.iy = ya + (yb - ya) * sstep(at(78), 1, p) + Math.abs(Math.sin(walk * Math.PI * 18)) * 0.05 * (1 - walk);
         CORE.ith = 0;
-        CORE.ipitch = 0.02 + 0.62 * sstep(0.34, 0.46, p) * (1 - sstep(0.5, 0.66, p));
+        CORE.ipitch = 0.02 + 0.62 * sstep(at(40), at(58), p) * (1 - sstep(at(64), at(84), p));
       } else {
         CORE.iz = 0; CORE.iy = ya + (yb - ya) * sstep(0, 0.55, p); CORE.ith = ta + (tb - ta) * sstep(0, 0.5, p);
         CORE.ipitch = 0.05 - 0.05 * Math.sin(Math.PI * sstep(0, 0.55, p));
@@ -164,6 +169,9 @@
     if (flashEl) flashEl.style.opacity = flash.toFixed(3);
     const k = sstep(0.86, 1, p);
     CORE.sc = +d.sc + (+nd.sc - +d.sc) * k; CORE.vis = +d.vis + (+nd.vis - +d.vis) * k;
+    // no glowing particle haze at the threshold: the core appears only once you are inside the lobby
+    if (id === 'times-square') CORE.vis = 0;
+    if (id === 'about') CORE.vis *= sstep(Math.min(1, 50 * innerHeight / 100 / camBoxes[i].h), Math.min(1, 72 * innerHeight / 100 / camBoxes[i].h), p);
     document.documentElement.style.setProperty('--sc', CORE.sc.toFixed(3));
   }
   measure(); addEventListener('resize', measure); addEventListener('load', measure);
@@ -342,6 +350,7 @@
   /* ---------- Times Square interlude caption ---------- */
   gsap.fromTo('.ts-cap', { opacity: 0, y: 24 }, { opacity: 1, y: 0, ease: 'none', scrollTrigger: { trigger: '#times-square', start: 'top 70%', end: 'top 20%', scrub: true } });
   gsap.to('.ts-cap, .ts-hint', { opacity: 0, y: -16, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#times-square', start: '30% top', end: '48% top', scrub: true } });
+  gsap.fromTo('.ts-sticky', { '--tsov': 1 }, { '--tsov': 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: '#times-square', start: '30% top', end: '50% top', scrub: true } });
 
   /* ---------- counters ---------- */
   $$('[data-count]').forEach((el) => {

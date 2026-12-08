@@ -1,4 +1,4 @@
-import { makeAds } from './ads.js?v=20261207zd';
+import { makeAds } from './ads.js?v=20261208i';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Night-time Manhattan-style city: setback towers in stone and brick, glass skyscrapers with LED trims,
 // coloured floodlit crowns, Midtown billboards, sodium streets, traffic, rivers, suspension bridges,
@@ -1074,8 +1074,8 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
         float seam = exp(-inner * 45.) * (1. + 3.5 * smoothstep(.15, .4, uEnter));
         float sy = 1. - uEnter / .36, scan = smoothstep(.025, 0., abs(vUv.y - sy)) * step(uEnter, .36) * step(.002, uEnter);
         float rim = step(1. - .035, inner) + step(vUv.y, .025) + step(.975, vUv.y);
-        vec3 c = vec3(.018, .022, .03) + vec3(.05, .06, .075) * groove + vec3(.25, .75, 1.) * (circ * .22 + pulse * 1.4);
-        c += vec3(.6, .9, 1.) * seam + vec3(.5, .9, 1.) * scan * 2.4 + vec3(1., .95, .85) * burn * 3.;
+        vec3 c = vec3(.018, .02, .026) + vec3(.05, .055, .065) * groove;
+        c += vec3(1., .92, .8) * seam * .45 + vec3(1., .92, .8) * scan * .7 + vec3(1., .95, .85) * burn * 1.2;
         c = mix(c, vec3(.06, .065, .075), clamp(rim, 0., 1.));
         gl_FragColor = vec4(c, 1.);
       }`,
@@ -1086,15 +1086,14 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
     uniforms: { ...common, uEnter }, vertexShader: vsUv,
     fragmentShader: /* glsl */`uniform float uEnter, uTime; varying vec3 vWp;
       void main(){ float s = vWp.y * 3. + abs(vWp.x) * 3.;
-        float chase = pow(.5 + .5 * sin(s * 18. - uTime * 5.), 10.);
-        gl_FragColor = vec4(vec3(.55, .9, 1.) * (1.3 + chase * 2.6 + uEnter * 2.), 1.); }`,
+        gl_FragColor = vec4(vec3(1., .92, .8) * .75, 1.); }`,
   });
   const metal = new THREE.MeshBasicMaterial({ color: 0x0b0d11 });
   const T = 0.035;
   [[0, DH + T / 2, DW + 2 * T, T], [-(DW / 2 + T / 2), DH / 2, T, DH], [DW / 2 + T / 2, DH / 2, T, DH]].forEach(([x, y, w, h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), metal); m.position.set(x, y, fz + 0.025); scene.add(m);
   });
-  [[0, DH + 0.004, DW + 0.012, 0.008], [-(DW / 2 + 0.004), DH / 2, 0.008, DH], [DW / 2 + 0.004, DH / 2, 0.008, DH], [0, 0.002, DW, 0.006]].forEach(([x, y, w, h]) => {
+  [[0, DH + 0.004, DW + 0.012, 0.008], [-(DW / 2 + 0.004), DH / 2, 0.008, DH], [DW / 2 + 0.004, DH / 2, 0.008, DH]].forEach(([x, y, w, h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.054), rimMat); m.position.set(x, y, fz + 0.026); scene.add(m);
   });
   // monogram plate above the portal
@@ -1113,7 +1112,7 @@ export function buildCity(THREE, scene, { mobile, renderer }) {
     uniforms: { ...common, uEnter }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: vsUv,
     fragmentShader: /* glsl */`uniform float uEnter; varying vec2 vUv;
       void main(){ float f = (1. - vUv.y) ; float w = smoothstep(.5, .12, abs(vUv.x - .5) - f * .12);
-        gl_FragColor = vec4(vec3(.55, .85, 1.) * w * exp(-f * 3.) * (.05 + .3 * uEnter), 1.); }`,
+        gl_FragColor = vec4(vec3(.55, .85, 1.) * w * exp(-f * 3.) * (.04 + .12 * uEnter), 1.); }`,
   }));
   spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.003, fz + 0.55); scene.add(spill);
   const rail = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.09), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: vsUv,
